@@ -584,6 +584,15 @@ const PRESETS = [
     rules: [{ field: 'maAligned', op: '==', value: 1 }, { field: 'aboveMa20', op: '==', value: 1 }] },
   { id: 'preset:rsiOversold', name: 'RSI 과매도 반등 후보', memo: 'RSI 14가 35 이하(과매도)이면서 오늘 상승 전환한 종목', logic: 'AND',
     rules: [{ field: 'rsi14', op: '<=', value: 35 }, { field: 'chg1d', op: '>', value: 0 }] },
+  { id: 'preset:blueChip', name: '튼튼한 우량주', memo: '시총 5조↑ · 흑자(PER 0~15배) · PBR 2배↓ · 배당 2%↑ · 외인 15%↑ (재무제표 부채비율·ROE는 추후 추가)', logic: 'AND',
+    rules: [
+      { field: 'marketCap', op: '>=', value: 50000 },
+      { field: 'per', op: '>', value: 0 },
+      { field: 'per', op: '<=', value: 15 },
+      { field: 'pbr', op: '<=', value: 2 },
+      { field: 'dividendYield', op: '>=', value: 2 },
+      { field: 'foreignRate', op: '>=', value: 15 },
+    ] },
   { id: 'preset:all',      name: '전체 종목', memo: '조건 없이 전체 종목을 봅니다', all: true, logic: 'AND', rules: [] },
 ];
 
