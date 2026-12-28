@@ -353,6 +353,19 @@ input::placeholder{ color:var(--muted); opacity:.75; }
   }
 }
 
+.quick-add{
+  margin-top:10px; padding:10px 12px; border:1px dashed var(--line); border-radius:12px;
+  background:var(--chip); display:flex; flex-direction:column; gap:7px;
+}
+.quick-add-row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.quick-add-row input{
+  flex:1 1 260px; min-width:0; padding:9px 11px; border:1px solid var(--line); border-radius:10px;
+  background:var(--panel); color:var(--text); font:inherit; font-size:13.5px;
+}
+.quick-add-msg{ font-size:12px; color:var(--muted); min-height:16px; }
+.quick-add-msg.err{ color:#dc2626; font-weight:700; }
+.quick-add-msg.ok{ color:var(--accent-strong); font-weight:700; }
+
 .app-footer{ max-width:1380px; margin:6px auto 0; padding:14px 16px 24px; border-top:1px solid var(--border); font-size:11.5px; color:var(--muted); line-height:1.8; }
 .app-footer b{ color:var(--text); }
 #toast{
@@ -466,7 +479,16 @@ input::placeholder{ color:var(--muted); opacity:.75; }
         <button type="button" data-logic="OR">하나라도 만족 (OR)</button>
       </div>
       <div class="rule-list" id="ruleList"></div>
-      <button id="btnAddRule" class="btn">＋ 조건 추가</button>
+      <div class="row-actions" style="margin-top:8px">
+        <button id="btnAddRule" class="btn">＋ 조건 추가</button>
+      </div>
+      <div class="quick-add">
+        <div class="quick-add-row">
+          <input id="quickRuleInput" type="text" placeholder="직접 입력 (예: PER <= 10, 배당 >= 3%, 시총 >= 5조, RSI <= 35)" autocomplete="off" aria-label="조건 직접 입력">
+          <button id="btnQuickAdd" type="button" class="btn primary">직접 입력 추가</button>
+        </div>
+        <div class="quick-add-msg" id="quickRuleMsg">쉼표(,)로 여러 개를 한꺼번에 입력할 수 있어요 · 예: <code>거래량배수 >= 2, 등락률 > 0</code> · <code>정배열</code> · <code>골든크로스</code></div>
+      </div>
 
       <div class="preview" id="builderPreview">
         <div class="preview-line">현재 조건에 맞는 종목 <b id="previewCount">0</b> 개 <span class="muted" style="font-weight:600;font-size:12px">— 저장 전 실시간 미리보기</span></div>
@@ -587,6 +609,7 @@ const FIELDS = [
   { key: 'closeVsMa120',   label: '종가 vs MA120 (괴리율)',        unit: '%',    group: '이동평균선' },
   { key: 'pctFrom52wHigh', label: '52주 고점 대비',                unit: '%',    group: '가격 위치' },
   { key: 'pctFrom52wLow',  label: '52주 저점 대비',                unit: '%',    group: '가격 위치' },
+  { key: 'close',          label: '종가',                         unit: '원',   group: '가격 위치' },
   { key: 'rsi14',          label: 'RSI (14)',                     unit: '',     group: '기술적 지표' },
   { key: 'macdHist',       label: 'MACD 히스토그램',               unit: '',     group: '기술적 지표' },
   { key: 'per',            label: 'PER',                         unit: '배',   group: '밸류에이션' },
@@ -987,6 +1010,90 @@ function renderRules() {
       <button type="button" class="rule-del" data-idx="${i}" title="조건 삭제" aria-label="조건 삭제">✕</button>
     </div>`;
   }).join('');
+}
+
+function parseQuickRules(raw) {
+  const txt = String(raw || '').trim();
+  if (!txt) return { ok: [], bad: ['입력한 내용이 없습니다'] };
+  const parts = txt.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+  const ALIASES = [
+    ['maAligned', ['이평선정배열', '정배열', 'maaligned']],
+    ['goldenCross', ['골든크로스', 'goldencross']],
+    ['aboveMa20', ['종가>ma20', '종가ma20위', '20일선위', 'abovema20']],
+    ['aboveMa60', ['종가>ma60', '종가ma60위', '60일선위', 'abovema60']],
+    ['volRatio20', ['거래량배수', '거래량비율', '거래량', 'volratio20', 'volratio']],
+    ['chg20d', ['20일등락률', '20일등락', 'chg20d', 'chg20']],
+    ['chg5d', ['5일등락률', '5일등락', 'chg5d', 'chg5']],
+    ['chg1d', ['당일등락률', '1일등락률', '등락률', '등락', '상승률', 'chg1d', 'chg1']],
+    ['closeVsMa120', ['ma120괴리율', '120일선괴리율', 'closevsma120']],
+    ['closeVsMa60', ['ma60괴리율', '60일선괴리율', 'closevsma60']],
+    ['closeVsMa20', ['ma20괴리율', '20일선괴리율', 'closevsma20']],
+    ['closeVsMa5', ['ma5괴리율', '5일선괴리율', 'closevsma5']],
+    ['pctFrom52wHigh', ['52주고점대비', '52주고점비', '52주고점', '고점대비', '고점비', 'pctfrom52whigh']],
+    ['pctFrom52wLow', ['52주저점대비', '52주저점비', '52주저점', '저점대비', '저점비', 'pctfrom52wlow']],
+    ['rsi14', ['rsi14', 'rsi']],
+    ['macdHist', ['macd히스토그램', 'macd', 'macdhist']],
+    ['marketCap', ['시가총액', '시총', 'marketcap', 'cap']],
+    ['dividendYield', ['배당수익률', '배당률', '배당', 'dividendyield', 'dividend', 'div']],
+    ['foreignRate', ['외국인소진율', '외국인지분율', '외인지분', '외인', '외국인', 'foreignrate', 'foreign']],
+    ['per', ['per']],
+    ['pbr', ['pbr']],
+    ['close', ['종가', '주가', '가격', 'close']],
+  ];
+  const findField = (s) => {
+    const n = s.toLowerCase().replace(/\s+/g, '');
+    for (const [key, list] of ALIASES) {
+      if (list.some((a) => n === a)) return key;
+    }
+    return null;
+  };
+  const ok = [], bad = [];
+  for (const part of parts) {
+    // bool 단독 입력 (예: 정배열, 골든크로스, 정배열 아니오)
+    const boolNorm = part.toLowerCase().replace(/\s+/g, '');
+    const boolOnly = findField(boolNorm.replace(/(예|아니오|true|false|on|off|=1|=0|==1|==0)$/, ''));
+    if (boolOnly && FIELD_MAP[boolOnly]?.type === 'bool') {
+      const isNo = /(아니오|false|off|=0|==0)$/.test(boolNorm);
+      ok.push({ field: boolOnly, op: '==', value: isNo ? 0 : 1 });
+      continue;
+    }
+    const m = part.match(/^(.+?)\s*(>=|<=|==|!=|>|<|=|이상|이하|초과|미만|같음|↑|↓)\s*(-?\d+(?:\.\d+)?)\s*(조원|조|억원|억|%|배|원|pt|점)?$/i);
+    if (!m) { bad.push(`"${part}" (예: PER <= 10, 시총 >= 5조)`); continue; }
+    const field = findField(m[1]);
+    if (!field) { bad.push(`"${part}" — 항목 이름 인식 실패`); continue; }
+    const f = FIELD_MAP[field];
+    const opMap = { '>=': '>=', '<=': '<=', '>': '>', '<': '<', '=': '==', '==': '==', '이상': '>=', '이하': '<=', '초과': '>', '미만': '<', '같음': '==', '↑': '>=', '↓': '<=' };
+    let op = opMap[m[2]] || '>=';
+    let val = Number(m[3]);
+    const unit = (m[4] || '').toLowerCase();
+    if (field === 'marketCap') {
+      if (unit === '조' || unit === '조원') val *= 10000;
+    }
+    if (f.type === 'bool') {
+      ok.push({ field, op: '==', value: val ? 1 : 0 });
+    } else {
+      if (op === '==') op = '>=';
+      ok.push({ field, op, value: val });
+    }
+  }
+  return { ok, bad };
+}
+
+function addQuickRules() {
+  const inp = $('#quickRuleInput');
+  const msg = $('#quickRuleMsg');
+  const { ok, bad } = parseQuickRules(inp.value);
+  if (ok.length) {
+    state.builderRules.push(...ok);
+    renderRules();
+    updateBuilderPreview();
+    inp.value = '';
+    msg.className = 'quick-add-msg ok';
+    msg.textContent = `추가됨: ${ok.map(ruleText).join(', ')}` + (bad.length ? ` · 못 읽음: ${bad.join(', ')}` : '');
+  } else {
+    msg.className = 'quick-add-msg err';
+    msg.textContent = `인식하지 못했어요: ${bad.join(', ')}`;
+  }
 }
 
 function updateBuilderPreview() {
@@ -1694,6 +1801,10 @@ function bindEvents() {
     state.builderRules.push({ field: 'chg1d', op: '>=', value: 0 });
     renderRules();
     updateBuilderPreview();
+  });
+  $('#btnQuickAdd').addEventListener('click', addQuickRules);
+  $('#quickRuleInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addQuickRules(); }
   });
   $('#ruleList').addEventListener('click', (e) => {
     const del = e.target.closest('.rule-del');
