@@ -1,0 +1,2 @@
+# 이 프로젝트는 파이썬 3.10 이상의 표준 라이브러리만 사용합니다.
+# (urllib, json, math, re, argparse, concurrent.futures 등 — 설치할 외부 패키지 없음)

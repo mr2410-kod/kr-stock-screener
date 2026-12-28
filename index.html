@@ -1,0 +1,1848 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>한국 주식 조건검색기 — 조건식·차트 분석</title>
+<meta name="description" content="조건식을 직접 만들고 실행하는 무료 한국 주식 조건검색기. 캔들 차트·이동평균선·볼린저밴드·RSI·MACD 분석. 일봉(EOD) 기준, 주문 기능 없음, MIT 라이선스.">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="주식검색기">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* ───────────────────────── 기본 · 테마 변수 ───────────────────────── */
+:root{
+  --bg:#f2f4f7; --panel:#ffffff; --row-bg:#ffffff; --chip:#f1f4f8; --border:#e3e7ec;
+  --text:#191f28; --muted:#6b7684; --accent:#3182f6; --accent-strong:#1b64da; --accent-soft:rgba(49,130,246,.12);
+  --accent-ring:rgba(49,130,246,.18); --up:#e4293a; --down:#3182f6; --input-bg:#ffffff;
+  --header-bg:rgba(255,255,255,.88); --nav-bg:rgba(255,255,255,.95); --shadow:0 1px 2px rgba(16,24,40,.04);
+  --tt-bg:rgba(255,255,255,.97); --tt-border:#dde2e8; --danger:#d92d3c;
+  color-scheme: light;
+}
+:root[data-theme="dark"]{
+  --bg:#0d1117; --panel:#161b22; --row-bg:#1a2029; --chip:#232a35; --border:#2c3440;
+  --text:#e6edf3; --muted:#8b97a6; --accent:#4c9aff; --accent-strong:#7cb5ff; --accent-soft:rgba(76,154,255,.16);
+  --accent-ring:rgba(76,154,255,.25); --up:#ff5d6c; --down:#4c9aff; --input-bg:#0f141b;
+  --header-bg:rgba(13,17,23,.88); --nav-bg:rgba(16,21,28,.96); --shadow:0 1px 2px rgba(0,0,0,.4);
+  --tt-bg:rgba(22,27,34,.97); --tt-border:#343d4a; --danger:#ff6b78;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%; scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--text); font-size:15px; line-height:1.5;
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",Roboto,"Helvetica Neue",Arial,sans-serif;
+  padding-bottom:calc(78px + env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color:transparent;
+}
+@media (min-width: 821px){ body{ padding-bottom:28px; } }
+button, input, select{ font-family:inherit; }
+button{ color:inherit; }
+.muted{ color:var(--muted); }
+.up{ color:var(--up) !important; }
+.down{ color:var(--down) !important; }
+.flat{ color:var(--muted) !important; }
+
+/* ───────────────────────── 헤더 · 탭 ───────────────────────── */
+.app-header{
+  position:sticky; top:0; z-index:30; background:var(--header-bg);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border-bottom:1px solid var(--border);
+}
+.header-inner{
+  max-width:1120px; margin:0 auto; padding:10px 16px; display:flex; align-items:center; gap:12px; justify-content:space-between;
+}
+.brand{ display:flex; align-items:center; gap:10px; min-width:0; }
+.brand img{ width:32px; height:32px; border-radius:9px; flex:none; }
+.brand .bt{ min-width:0; }
+.brand .bt b{ display:block; font-size:16px; font-weight:800; letter-spacing:-.01em; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.brand .bt span{ display:block; font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.header-right{ display:flex; align-items:center; gap:8px; flex:none; }
+.status-chip{
+  font-size:11.5px; font-weight:600; color:var(--muted); background:var(--chip);
+  padding:5px 10px; border-radius:999px; white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.status-chip .short{ display:none; }
+@media (max-width: 560px){
+  .status-chip .full{ display:none; }
+  .status-chip .short{ display:inline; }
+  .brand .bt b{ font-size:15px; }
+}
+.icon-btn{
+  width:36px; height:36px; border-radius:50%; border:1px solid var(--border); background:var(--panel);
+  display:inline-flex; align-items:center; justify-content:center; cursor:pointer; padding:0; font-size:16px;
+}
+.icon-btn:hover{ border-color:var(--accent); }
+@media (max-width: 520px){ .brand .bt span{ display:none; } .status-chip{ font-size:11px; padding:4px 8px; } }
+
+/* 탭: 모바일은 하단 고정 바, 데스크톱은 헤더 아래 가로 탭 */
+.tabs{
+  display:flex; max-width:1120px; margin:0 auto; padding:10px 10px 0; gap:4px;
+}
+.tab-btn{
+  flex:1; display:flex; align-items:center; justify-content:center; gap:7px; padding:9px 10px; border:none;
+  background:transparent; border-radius:11px; font-size:13.5px; font-weight:700; color:var(--muted); cursor:pointer;
+  white-space:nowrap;
+}
+.tab-btn svg{ width:19px; height:19px; flex:none; }
+.tab-btn:hover{ color:var(--text); background:var(--chip); }
+.tab-btn.active{ color:var(--accent-strong); background:var(--accent-soft); }
+@media (max-width: 820px){
+  .tabs{
+    position:fixed; left:0; right:0; bottom:0; z-index:40; max-width:none; margin:0; padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    background:var(--nav-bg); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    border-top:1px solid var(--border); gap:2px;
+  }
+  .tab-btn{ flex-direction:column; gap:3px; padding:6px 2px; font-size:11px; border-radius:10px; line-height:1.2; }
+  .tab-btn svg{ width:21px; height:21px; }
+}
+
+/* ───────────────────────── 레이아웃 · 패널 ───────────────────────── */
+main{ max-width:1120px; margin:0 auto; padding:14px 12px 8px; }
+@media (min-width: 821px){ main{ padding:18px 16px 8px; } }
+.tab-panel{ display:none; }
+.tab-panel.active{ display:block; }
+.panel{
+  background:var(--panel); border:1px solid var(--border); border-radius:18px; padding:15px 16px;
+  margin-bottom:13px; box-shadow:var(--shadow);
+}
+@media (max-width: 520px){ .panel{ padding:13px 12px; border-radius:16px; } }
+.panel-title{ font-size:12.5px; font-weight:800; color:var(--muted); letter-spacing:.02em; margin-bottom:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.panel-title .hint{ font-weight:600; font-size:11.5px; color:var(--muted); opacity:.9; }
+.empty{ text-align:center; color:var(--muted); font-size:13.5px; padding:26px 10px; line-height:1.7; }
+
+/* ───────────────────────── 칩 · 버튼 · 입력 ───────────────────────── */
+.chips{ display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+.chip{
+  display:inline-flex; align-items:center; gap:6px; padding:8px 12px; border-radius:999px; border:1px solid var(--border);
+  background:var(--chip); color:var(--text); font:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap;
+  transition:border-color .12s, background .12s, color .12s;
+}
+.chip:hover{ border-color:var(--accent); }
+.chip.active{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.chip .cnt{
+  font-size:11px; font-weight:800; padding:1px 6px; border-radius:999px; background:rgba(0,0,0,.08); font-variant-numeric:tabular-nums;
+}
+.chip.active .cnt{ background:rgba(255,255,255,.26); }
+.chip.small{ padding:5px 10px; font-size:12px; border-radius:999px; }
+.chip.toggle{ background:transparent; }
+.chip.toggle.off{ opacity:.5; }
+.chip .dot{ width:9px; height:9px; border-radius:50%; display:inline-block; flex:none; }
+.chip.static, .chip.rule{ cursor:default; }
+.chip.rule{ background:var(--accent-soft); border-color:transparent; color:var(--accent-strong); font-size:12px; padding:4px 10px; font-weight:700; }
+.chip-divider{ font-size:11.5px; font-weight:700; color:var(--muted); margin:2px 2px 0 6px; padding-left:8px; border-left:1px solid var(--border); }
+.chip-divider:first-child{ border-left:none; margin-left:0; padding-left:0; }
+
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 14px; border-radius:11px;
+  border:1px solid var(--border); background:var(--panel); color:var(--text); font:inherit; font-size:13.5px; font-weight:700;
+  cursor:pointer; min-height:38px; white-space:nowrap; transition:border-color .12s, background .12s;
+}
+.btn:hover{ border-color:var(--accent); }
+.btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn.primary:hover{ background:var(--accent-strong); border-color:var(--accent-strong); }
+.btn.ghost{ background:transparent; }
+.btn.danger{ color:var(--danger); border-color:transparent; background:transparent; }
+.btn.danger:hover{ border-color:var(--danger); }
+.btn.sm{ padding:5px 10px; font-size:12px; min-height:30px; border-radius:8px; }
+.btn.fav-on{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent-strong); }
+
+input[type="text"], input[type="search"], input[type="number"], select{
+  background:var(--input-bg); color:var(--text); border:1px solid var(--border); border-radius:10px;
+  padding:8px 10px; font:inherit; font-size:14px; min-height:38px; outline:none; max-width:100%;
+}
+input:focus, select:focus{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-ring); }
+input::placeholder{ color:var(--muted); opacity:.75; }
+
+/* ───────────────────────── 🔍 조건식 검색 ───────────────────────── */
+.formula-desc{ margin-top:11px; font-size:12.5px; color:var(--muted); line-height:1.7; }
+.formula-desc b{ color:var(--text); font-size:13.5px; }
+.formula-desc .logic-tag{ display:inline-block; margin-left:4px; font-size:11px; font-weight:800; color:var(--accent-strong); background:var(--accent-soft); padding:1px 7px; border-radius:999px; }
+.formula-desc .chips{ margin-top:6px; }
+.result-head{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:11px; }
+.match-summary{ display:flex; align-items:baseline; gap:5px; white-space:nowrap; }
+.match-num{ font-size:24px; font-weight:900; color:var(--accent); font-variant-numeric:tabular-nums; line-height:1; }
+.match-unit{ font-size:13px; font-weight:700; }
+.match-sub{ font-size:12px; color:var(--muted); margin-left:2px; }
+.toolbar{ display:flex; gap:7px; flex-wrap:wrap; align-items:center; }
+.toolbar input[type="search"]{ width:170px; }
+@media (max-width: 520px){ .toolbar{ width:100%; } .toolbar input[type="search"]{ flex:1; width:auto; min-width:0; } .toolbar select{ max-width:150px; } }
+
+.stock-table{ display:flex; flex-direction:column; gap:6px; }
+.stock-row{
+  display:grid; grid-template-columns:minmax(130px,1.6fr) 84px 84px 78px 54px 82px 58px 58px 84px;
+  align-items:center; gap:4px; padding:9px 12px; border:1px solid var(--border); border-radius:12px;
+  background:var(--row-bg); cursor:pointer; font:inherit; text-align:left; width:100%; color:var(--text);
+  transition:border-color .12s, transform .12s;
+}
+.stock-row:hover{ border-color:var(--accent); transform:translateY(-1px); }
+.stock-row .cell{ font-variant-numeric:tabular-nums; text-align:right; font-size:13.5px; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.stock-row .cell.name{ text-align:left; display:flex; flex-direction:column; line-height:1.25; white-space:normal; }
+.stock-row .name b{ font-size:14px; font-weight:700; }
+.stock-row .name small{ font-size:11px; color:var(--muted); }
+.stock-row.stock-head{ background:transparent; border-color:transparent; cursor:default; padding:0 12px; }
+.stock-row.stock-head:hover{ transform:none; border-color:transparent; }
+.stock-head .cell{ font-size:11.5px; font-weight:700; color:var(--muted); }
+@media (max-width: 800px){
+  .stock-head{ display:none !important; }
+  .stock-row{ grid-template-columns:repeat(4, minmax(0,1fr)); gap:9px 6px; padding:11px 12px; }
+  .stock-row:hover{ transform:none; }
+  .stock-row .cell.name{ grid-column:1 / -1; flex-direction:row; align-items:baseline; gap:7px; flex-wrap:wrap; }
+  .stock-row .cell:not(.name){ text-align:left; display:flex; flex-direction:column; gap:1px; font-size:13px; }
+  .stock-row .cell:not(.name)::before{ content:attr(data-label); font-size:10.5px; color:var(--muted); font-weight:700; }
+}
+
+/* ───────────────────────── ⚙️ 조건식 만들기 ───────────────────────── */
+.my-formulas, .preset-cards{ display:flex; flex-direction:column; gap:8px; }
+.formula-card{
+  border:1px solid var(--border); border-radius:13px; padding:10px 12px; background:var(--row-bg);
+  display:flex; flex-wrap:wrap; gap:8px 12px; justify-content:space-between; align-items:center;
+}
+.formula-card.editing{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-ring); }
+.fc-main{ min-width:190px; flex:1; }
+.fc-name{ font-weight:800; font-size:14px; }
+.fc-name .mine-tag{ font-size:10.5px; font-weight:800; color:var(--accent-strong); background:var(--accent-soft); padding:1px 6px; border-radius:999px; margin-left:5px; vertical-align:1px; }
+.fc-meta{ font-size:12px; color:var(--muted); margin-top:3px; line-height:1.55; }
+.fc-meta .match-now{ color:var(--accent-strong); font-weight:800; }
+.fc-actions{ display:flex; gap:5px; flex-wrap:wrap; }
+.row-actions{ display:flex; gap:7px; flex-wrap:wrap; margin-top:12px; }
+
+.form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:11px; }
+.form-grid label{ display:flex; flex-direction:column; gap:4px; font-size:11.5px; font-weight:700; color:var(--muted); }
+@media (max-width: 560px){ .form-grid{ grid-template-columns:1fr; } }
+.logic-toggle{ display:flex; gap:6px; margin-bottom:12px; background:var(--chip); border-radius:12px; padding:4px; }
+.logic-toggle button{
+  flex:1; border:none; background:transparent; padding:8px 8px; border-radius:9px; font:inherit; font-size:12.5px; font-weight:700;
+  color:var(--muted); cursor:pointer;
+}
+.logic-toggle button.active{ background:var(--panel); color:var(--text); box-shadow:0 1px 3px rgba(0,0,0,.14); }
+.rule-list{ display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+.rule-row{
+  display:grid; grid-template-columns:minmax(0,1.7fr) 116px 120px 40px; gap:7px; align-items:center;
+  grid-template-areas:"field op val del";
+}
+.rule-field{ grid-area:field; width:100%; }
+.rule-op{ grid-area:op; width:100%; }
+.rule-val{ grid-area:val; width:100%; }
+.rule-del{
+  grid-area:del; width:40px; height:38px; border-radius:10px; border:1px solid var(--border); background:transparent;
+  color:var(--muted); cursor:pointer; font-size:14px; font-weight:800;
+}
+.rule-del:hover{ color:var(--danger); border-color:var(--danger); }
+.rule-op[disabled]{ opacity:.6; }
+@media (max-width: 620px){
+  .rule-row{ grid-template-columns:96px 1fr 40px; grid-template-areas:"field field del" "op val val"; }
+}
+.preview{
+  margin-top:12px; padding:12px 12px; border-radius:13px; background:var(--accent-soft); border:1px solid transparent;
+}
+.preview-line{ font-size:13px; font-weight:700; margin-bottom:8px; }
+.preview-line b{ font-size:21px; font-weight:900; color:var(--accent); margin:0 2px; font-variant-numeric:tabular-nums; }
+.editor-actions{ display:flex; gap:7px; flex-wrap:wrap; margin-top:13px; }
+
+/* ───────────────────────── 📈 차트 분석 ───────────────────────── */
+.chart-top{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+.stock-picker{ display:flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700; color:var(--muted); flex:1; min-width:200px; }
+.stock-picker select{ flex:1; min-width:0; font-weight:700; font-size:14.5px; }
+.summary-head{ display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+.summary-name h2{ margin:0; font-size:20px; font-weight:800; letter-spacing:-.01em; line-height:1.3; }
+.summary-name h2 small{ font-size:12.5px; font-weight:600; color:var(--muted); margin-left:4px; }
+.summary-name .meta{ font-size:12px; color:var(--muted); margin-top:2px; }
+.price-block{ text-align:right; }
+.price-big{ font-size:27px; font-weight:900; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.15; }
+.price-big small{ font-size:15px; font-weight:700; margin-left:1px; }
+.price-block .chg{ font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums; }
+.summary-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)); gap:7px; margin-top:13px; }
+.stat{ background:var(--chip); border-radius:11px; padding:7px 10px; min-width:0; }
+.stat span{ display:block; font-size:10.5px; color:var(--muted); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.stat b{ font-size:13.5px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.badge-row{ margin-top:11px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:12px; color:var(--muted); font-weight:700; }
+.badge{
+  padding:4px 10px; border-radius:999px; background:var(--accent-soft); color:var(--accent-strong); font-weight:700;
+  font-size:12px; border:none; cursor:pointer; font-family:inherit; line-height:1.4;
+}
+.badge.mine{ background:var(--chip); color:var(--text); border:1px solid var(--border); }
+.badge.static{ cursor:default; }
+
+.chart-toolbar{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; }
+.seg{ display:inline-flex; background:var(--chip); border-radius:10px; padding:3px; gap:2px; }
+.seg button{ border:none; background:transparent; padding:5px 10px; border-radius:8px; font:inherit; font-size:12.5px; font-weight:700; color:var(--muted); cursor:pointer; white-space:nowrap; }
+.seg button.active{ background:var(--panel); color:var(--text); box-shadow:0 1px 2px rgba(0,0,0,.15); }
+.chart-wrap{ position:relative; margin-top:12px; width:100%; overflow:hidden; }
+#chartCanvas{ display:block; width:100%; touch-action:pan-y; cursor:crosshair; }
+.chart-tooltip{
+  position:absolute; top:4px; left:4px; z-index:5; pointer-events:none; background:var(--tt-bg); border:1px solid var(--tt-border);
+  border-radius:12px; padding:8px 10px; font-size:11.5px; line-height:1.5; color:var(--text);
+  box-shadow:0 8px 22px rgba(0,0,0,.22); min-width:206px; max-width:min(272px, 94%);
+}
+@media (max-width: 520px){
+  .chart-tooltip{ font-size:10.5px; padding:6px 8px; min-width:176px; }
+  .tt-date{ font-size:11px; margin-bottom:2px; }
+  .tt-line{ margin-top:3px; padding-top:3px; }
+}
+@media (max-width: 520px){
+  .chart-tooltip{ font-size:10.5px; padding:6px 8px; min-width:176px; }
+  .tt-date{ font-size:11px; margin-bottom:2px; }
+  .tt-line{ margin-top:3px; padding-top:3px; }
+}
+.tt-date{ font-weight:800; margin-bottom:4px; font-size:12px; }
+.tt-grid{ display:grid; grid-template-columns:auto 1fr auto 1fr; gap:1px 7px; font-variant-numeric:tabular-nums; }
+.tt-grid span{ color:var(--muted); }
+.tt-grid b{ font-weight:700; text-align:right; }
+.tt-line{ margin-top:5px; padding-top:5px; border-top:1px dashed var(--border); display:flex; flex-wrap:wrap; gap:2px 9px; font-variant-numeric:tabular-nums; }
+.tt-line i{ font-style:normal; font-weight:800; }
+@media (max-width: 520px){
+  .chart-tooltip{ font-size:10.5px; padding:6px 8px; min-width:176px; }
+  .tt-date{ font-size:11px; margin-bottom:2px; }
+  .tt-line{ margin-top:3px; padding-top:3px; }
+}
+.chart-hint{ font-size:11.5px; color:var(--muted); margin-top:8px; }
+
+/* ───────────────────────── ⭐ 관심종목 ───────────────────────── */
+.fav-list{ display:flex; flex-direction:column; gap:9px; }
+.fav-card{ border:1px solid var(--border); border-radius:14px; padding:12px; background:var(--row-bg); }
+.fav-top{ display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:baseline; }
+.fav-name{ font-size:15.5px; font-weight:800; }
+.fav-price{ font-variant-numeric:tabular-nums; font-size:14px; }
+.fav-price b{ font-weight:800; }
+.fav-stats{ display:flex; flex-wrap:wrap; gap:5px 13px; margin-top:7px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.fav-stats b{ color:var(--text); font-weight:700; }
+.fav-badges{ display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; align-items:center; font-size:11.5px; }
+.fav-memo{ margin-top:9px; }
+.fav-memo input{ width:100%; font-size:13px; }
+.fav-actions{ display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+
+/* ───────────────────────── 안내 · 푸터 · 토스트 ───────────────────────── */
+.data-error{ background:var(--panel); border:1px solid var(--danger); border-radius:16px; padding:18px; margin-bottom:13px; }
+.data-error h3{ margin:0 0 6px; font-size:15px; }
+.data-error pre{ background:var(--chip); padding:10px; border-radius:10px; overflow:auto; font-size:12px; margin:8px 0; }
+.app-footer{ max-width:1120px; margin:6px auto 0; padding:14px 16px 24px; border-top:1px solid var(--border); font-size:11.5px; color:var(--muted); line-height:1.8; }
+.app-footer b{ color:var(--text); }
+#toast{
+  position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); transform:translate(-50%, 16px); z-index:100;
+  background:#111827; color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; font-weight:700;
+  opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:90vw; text-align:center; box-shadow:0 8px 24px rgba(0,0,0,.3);
+}
+#toast.show{ opacity:1; transform:translate(-50%, 0); }
+@media (min-width: 821px){ #toast{ bottom:26px; } }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <img src="icon.svg" alt="">
+      <div class="bt">
+        <b>한국 주식 조건검색기</b>
+        <span>조건식 · 차트 분석 · 무료 오픈소스 (MIT)</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <span id="dataStatus" class="status-chip"><span class="full">데이터 불러오는 중…</span><span class="short">불러오는 중…</span></span>
+      <button id="themeToggle" class="icon-btn" aria-label="다크/라이트 테마 전환" title="다크/라이트 테마 전환">🌙</button>
+    </div>
+  </div>
+</header>
+<nav class="tabs" id="tabs" aria-label="주요 화면">
+  <button class="tab-btn" data-tab="screener">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+    <span>조건식 검색</span>
+  </button>
+  <button class="tab-btn" data-tab="builder">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="8.5" cy="17" r="2.2"/></svg>
+    <span>조건식 만들기</span>
+  </button>
+  <button class="tab-btn" data-tab="chart">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v4M7 16v4M7 8h0M12 3v5M12 15v6M12 8h0M17 5v3M17 14v5M17 8h0"/><rect x="5" y="8" width="4" height="8" rx="1"/><rect x="10" y="8" width="4" height="7" rx="1"/><rect x="15" y="8" width="4" height="6" rx="1"/></svg>
+    <span>차트 분석</span>
+  </button>
+  <button class="tab-btn" data-tab="favorites">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>
+    <span>관심종목</span>
+  </button>
+</nav>
+
+<main>
+  <div id="dataError" class="data-error" hidden></div>
+
+  <!-- ═══════════ 🔍 조건식 검색 ═══════════ -->
+  <section id="tab-screener" class="tab-panel active">
+    <div class="panel">
+      <div class="panel-title">조건식 선택 <span class="hint">칩을 누르면 바로 검색합니다 · 숫자는 현재 일치 종목 수</span></div>
+      <div class="chips" id="formulaChips"></div>
+      <div class="formula-desc" id="formulaDesc"></div>
+    </div>
+    <div class="panel">
+      <div class="result-head">
+        <div class="match-summary">
+          <span class="match-num" id="matchCount">-</span><span class="match-unit">개 종목</span><span class="match-sub" id="matchSub"></span>
+        </div>
+        <div class="toolbar">
+          <input id="screenerSearch" type="search" placeholder="종목명·코드 검색" autocomplete="off" aria-label="종목 검색">
+          <select id="screenerSort" aria-label="정렬">
+            <option value="marketCap_desc">시가총액 높은순</option>
+            <option value="marketCap_asc">시가총액 낮은순</option>
+            <option value="chg1d_desc">등락률 높은순</option>
+            <option value="chg1d_asc">등락률 낮은순</option>
+            <option value="volRatio20_desc">거래량배수 높은순</option>
+            <option value="rsi14_asc">RSI 낮은순</option>
+            <option value="rsi14_desc">RSI 높은순</option>
+            <option value="pctFrom52wHigh_desc">52주 고점 가까운순</option>
+            <option value="close_desc">종가 높은순</option>
+            <option value="name_asc">종목명 가나다순</option>
+          </select>
+        </div>
+      </div>
+      <div class="stock-table" id="screenerTable"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ ⚙️ 조건식 만들기 ═══════════ -->
+  <section id="tab-builder" class="tab-panel">
+    <div class="panel">
+      <div class="panel-title">내 조건식 <span class="hint" id="myFormulaCount"></span></div>
+      <div class="my-formulas" id="myFormulas"></div>
+      <div class="row-actions">
+        <button id="btnNewFormula" class="btn primary">＋ 새 조건식 만들기</button>
+        <button id="btnExport" class="btn ghost">JSON 내보내기</button>
+        <label class="btn ghost" for="importFile">JSON 가져오기</label>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+      </div>
+    </div>
+
+    <div class="panel" id="editorPanel">
+      <div class="panel-title" id="editorTitle">새 조건식 만들기</div>
+      <div class="form-grid">
+        <label>조건식 이름
+          <input id="fName" type="text" maxlength="60" placeholder="예: 거래량 터지고 20일선 위 종목">
+        </label>
+        <label>메모 (선택)
+          <input id="fMemo" type="text" maxlength="200" placeholder="예: 단기 돌파 후보 찾을 때 사용">
+        </label>
+      </div>
+      <div class="logic-toggle" id="logicToggle" role="group" aria-label="조건 결합 방식">
+        <button type="button" data-logic="AND">모두 만족 (AND)</button>
+        <button type="button" data-logic="OR">하나라도 만족 (OR)</button>
+      </div>
+      <div class="rule-list" id="ruleList"></div>
+      <button id="btnAddRule" class="btn">＋ 조건 추가</button>
+
+      <div class="preview" id="builderPreview">
+        <div class="preview-line">현재 조건에 맞는 종목 <b id="previewCount">0</b> 개 <span class="muted" style="font-weight:600;font-size:12px">— 저장 전 실시간 미리보기</span></div>
+        <div class="chips" id="previewChips"></div>
+      </div>
+
+      <div class="editor-actions">
+        <button id="btnSaveFormula" class="btn primary">💾 저장</button>
+        <button id="btnCancelEdit" class="btn ghost">초기화</button>
+        <button id="btnDeleteEditing" class="btn danger" hidden>삭제</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">기본 조건식 <span class="hint">「복사해서 편집」을 누르면 내 조건식으로 복사됩니다</span></div>
+      <div class="preset-cards" id="presetCards"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 📈 차트 분석 ═══════════ -->
+  <section id="tab-chart" class="tab-panel">
+    <div class="panel">
+      <div class="chart-top">
+        <label class="stock-picker">종목
+          <select id="chartStockSelect" aria-label="차트 종목 선택"></select>
+        </label>
+        <button id="btnFavToggle" class="btn sm">☆ 관심종목 추가</button>
+      </div>
+    </div>
+    <div class="panel" id="summaryCard"></div>
+    <div class="panel">
+      <div class="chart-toolbar">
+        <div class="seg" id="rangeButtons" role="group" aria-label="기간"></div>
+        <div class="chips" id="overlayToggles" role="group" aria-label="가격 차트 보조지표"></div>
+        <div class="chips" id="panelToggles" role="group" aria-label="하단 보조지표"></div>
+      </div>
+      <div class="chart-wrap" id="chartWrap">
+        <canvas id="chartCanvas" aria-label="캔들 차트"></canvas>
+        <div id="chartTooltip" class="chart-tooltip" hidden></div>
+      </div>
+      <div class="chart-hint">차트를 누르거나 마우스를 올리면 해당 날짜의 시가·고가·저가·종가·거래량과 지표 값을 보여 줍니다. (일봉 기준 · 실시간 아님)</div>
+    </div>
+  </section>
+
+  <!-- ═══════════ ⭐ 관심종목 ═══════════ -->
+  <section id="tab-favorites" class="tab-panel">
+    <div class="panel">
+      <div class="panel-title">⭐ 관심종목 <span class="hint" id="favCount"></span></div>
+      <div class="fav-list" id="favList"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="app-footer" id="appFooter">
+  <div><b>데이터 기준</b> — <span id="footerMeta">불러오는 중…</span></div>
+  <div><b>안내</b> — 일봉(EOD) 기준으로 하루 한 번 갱신되며 실시간 시세가 아닙니다. 매매·주문 기능이 없는 조회 전용 도구입니다. 이 화면은 정보 제공용이며 <b>투자 권유가 아닙니다</b>. 투자 판단과 책임은 투자자 본인에게 있습니다.</div>
+  <div><b>라이선스</b> — MIT License © 2026 이용수 (mr2410-kod) · 시세 데이터 출처: 네이버 금융 공개 시세</div>
+</footer>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><div style="padding:20px;text-align:center">이 앱을 사용하려면 자바스크립트를 켜 주세요.</div></noscript>
+
+<script>
+'use strict';
+/* ════════════════════════════════════════════════════════════════════════════
+   한국 주식 조건검색기 (MIT License © 2026 이용수 / mr2410-kod)
+   - 단일 파일 앱: 외부 CDN·프레임워크 없이 브라우저에서 그대로 동작합니다.
+   - 데이터: ./data/stocks.json (scripts/fetch_data.py 가 만든 일봉·지표 JSON)
+   - 저장: 조건식·관심종목·설정은 브라우저 localStorage 에만 저장됩니다.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* ──────────────── 상수 · 유틸 ──────────────── */
+const LS_KEYS = { formulas: 'krscreener.formulas.v1', favorites: 'krscreener.favorites.v1', prefs: 'krscreener.prefs.v1' };
+const $  = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const store = {
+  get(key, fallback) {
+    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+    catch (e) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+  },
+};
+
+const NF = new Intl.NumberFormat('ko-KR');
+const fmtInt = (v) => (v == null || !isFinite(v)) ? '-' : NF.format(Math.round(v));
+const fmtPct = (v, d = 2) => { if (v == null || !isFinite(v)) return '-'; return (v > 0 ? '+' : '') + v.toFixed(d) + '%'; };
+const fmtFixed = (v, d = 2) => (v == null || !isFinite(v)) ? '-' : Number(v).toFixed(d);
+const fmtCap = (v) => {
+  if (v == null || !isFinite(v)) return '-';
+  if (v >= 10000) return (v / 10000).toLocaleString('ko-KR', { maximumFractionDigits: v >= 100000 ? 0 : 1 }) + '조';
+  return NF.format(Math.round(v)) + '억';
+};
+const fmtCompact = (v) => {
+  if (v == null || !isFinite(v)) return '-';
+  const a = Math.abs(v);
+  if (a >= 1e8) return (v / 1e8).toFixed(1) + '억';
+  if (a >= 1e4) return Math.round(v / 1e4).toLocaleString('ko-KR') + '만';
+  return NF.format(Math.round(v));
+};
+const chgClass = (v) => (v == null || !isFinite(v)) ? 'flat' : v > 0 ? 'up' : v < 0 ? 'down' : 'flat';
+const weekday = (iso) => ['일', '월', '화', '수', '목', '금', '토'][new Date(iso + 'T00:00:00').getDay()];
+const uid = (prefix = 'f') => prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ──────────────── 조건식 필드 정의 ──────────────── */
+const FIELDS = [
+  { key: 'chg1d',          label: '1일 등락률',                   unit: '%',    group: '등락률' },
+  { key: 'chg5d',          label: '5일 등락률',                   unit: '%',    group: '등락률' },
+  { key: 'chg20d',         label: '20일 등락률',                  unit: '%',    group: '등락률' },
+  { key: 'volRatio20',     label: '거래량 배수 (20일 평균 대비)',  unit: '배',   group: '거래량' },
+  { key: 'closeVsMa5',     label: '종가 vs MA5 (괴리율)',          unit: '%',    group: '이동평균선' },
+  { key: 'closeVsMa20',    label: '종가 vs MA20 (괴리율)',         unit: '%',    group: '이동평균선' },
+  { key: 'closeVsMa60',    label: '종가 vs MA60 (괴리율)',         unit: '%',    group: '이동평균선' },
+  { key: 'closeVsMa120',   label: '종가 vs MA120 (괴리율)',        unit: '%',    group: '이동평균선' },
+  { key: 'pctFrom52wHigh', label: '52주 고점 대비',                unit: '%',    group: '가격 위치' },
+  { key: 'pctFrom52wLow',  label: '52주 저점 대비',                unit: '%',    group: '가격 위치' },
+  { key: 'rsi14',          label: 'RSI (14)',                     unit: '',     group: '기술적 지표' },
+  { key: 'macdHist',       label: 'MACD 히스토그램',               unit: '',     group: '기술적 지표' },
+  { key: 'per',            label: 'PER',                         unit: '배',   group: '밸류에이션' },
+  { key: 'pbr',            label: 'PBR',                         unit: '배',   group: '밸류에이션' },
+  { key: 'marketCap',      label: '시가총액',                     unit: '억원', group: '밸류에이션' },
+  { key: 'dividendYield',  label: '배당수익률',                    unit: '%',    group: '밸류에이션' },
+  { key: 'foreignRate',    label: '외국인 소진율',                 unit: '%',    group: '밸류에이션' },
+  { key: 'maAligned',      label: '이평선 정배열 (MA5>20>60>120)', type: 'bool', group: '신호' },
+  { key: 'goldenCross',    label: '골든크로스 (MA5↑MA20, 당일)',    type: 'bool', group: '신호' },
+  { key: 'aboveMa20',      label: '종가 > MA20',                  type: 'bool', group: '신호' },
+  { key: 'aboveMa60',      label: '종가 > MA60',                  type: 'bool', group: '신호' },
+];
+const FIELD_MAP = Object.fromEntries(FIELDS.map((f) => [f.key, f]));
+const VALID_OPS = new Set(['>=', '<=', '>', '<', '==']);
+const OP_TEXT = { '>=': '이상 (≥)', '<=': '이하 (≤)', '>': '초과 (>)', '<': '미만 (<)', '==': '같음 (=)' };
+
+/* 기본 조건식 (내장 — 저장되지 않음, 복사해서 편집 가능) */
+const PRESETS = [
+  { id: 'preset:volume',   name: '거래량 폭발 (2배↑ + 상승)', memo: '20일 평균 거래량의 2배 이상이면서 오늘 오른 종목', logic: 'AND',
+    rules: [{ field: 'volRatio20', op: '>=', value: 2 }, { field: 'chg1d', op: '>', value: 0 }] },
+  { id: 'preset:near52w',  name: '52주 신고가 근접 (-5% 이내)', memo: '종가가 52주 최고가에서 5% 이내로 가까운 종목', logic: 'AND',
+    rules: [{ field: 'pctFrom52wHigh', op: '>=', value: -5 }] },
+  { id: 'preset:maAligned', name: '이평선 정배열 추세', memo: 'MA5 > MA20 > MA60 > MA120 정배열이고 종가가 MA20 위에 있는 종목', logic: 'AND',
+    rules: [{ field: 'maAligned', op: '==', value: 1 }, { field: 'aboveMa20', op: '==', value: 1 }] },
+  { id: 'preset:rsiOversold', name: 'RSI 과매도 반등 후보', memo: 'RSI 14가 35 이하(과매도)이면서 오늘 상승 전환한 종목', logic: 'AND',
+    rules: [{ field: 'rsi14', op: '<=', value: 35 }, { field: 'chg1d', op: '>', value: 0 }] },
+  { id: 'preset:all',      name: '전체 종목', memo: '조건 없이 전체 종목을 봅니다', all: true, logic: 'AND', rules: [] },
+];
+
+/* 차트 팔레트 (라이트 / 다크) */
+const PALETTE = {
+  light: { up: '#e4293a', down: '#3182f6', ma5: '#d97706', ma20: '#db2777', ma60: '#7c3aed', ma120: '#0891b2',
+           bb: '#64748b', rsi: '#7c3aed', macd: '#d97706', sig: '#2563eb', grid: '#e7eaee', axis: '#7a8594',
+           cross: '#94a3b8', badgeBg: '#3182f6', label: '#5b6675' },
+  dark:  { up: '#ff5d6c', down: '#4c9aff', ma5: '#fbbf24', ma20: '#f472b6', ma60: '#a78bfa', ma120: '#22d3ee',
+           bb: '#94a3b8', rsi: '#a78bfa', macd: '#fbbf24', sig: '#60a5fa', grid: '#232b36', axis: '#8b97a6',
+           cross: '#64748b', badgeBg: '#4c9aff', label: '#a3afbd' },
+};
+const currentPalette = () => PALETTE[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
+const RANGE_BARS = { '1M': 22, '3M': 65, '6M': 125, '1Y': 250 };
+
+/* ──────────────── 앱 상태 ──────────────── */
+const state = {
+  data: null,
+  byCode: new Map(),
+  formulas: [],
+  favorites: {},
+  prefs: {
+    theme: null,
+    selectedFormula: 'preset:maAligned',
+    sort: 'marketCap_desc',
+    chart: { range: '6M', overlays: { ma5: true, ma20: true, ma60: true, ma120: false, bb: false }, panels: { rsi: true, macd: true } },
+  },
+  selectedFormulaId: 'preset:maAligned',
+  screenerQuery: '',
+  screenerSort: 'marketCap_desc',
+  // 조건식 편집기
+  editingId: null,
+  builderName: '',
+  builderMemo: '',
+  builderLogic: 'AND',
+  builderRules: [{ field: 'volRatio20', op: '>=', value: 2 }, { field: 'chg1d', op: '>', value: 0 }],
+  // 차트
+  chart: { code: null, hover: null, geom: null, indCache: {} },
+  activeTab: 'screener',
+};
+
+/* ════════════════════════════════════════════════════════════════════════════
+   조건식 평가
+   ════════════════════════════════════════════════════════════════════════════ */
+function evalRule(s, r) {
+  const f = FIELD_MAP[r.field];
+  if (!f) return false;
+  if (f.type === 'bool') return (s[r.field] ? 1 : 0) === Number(r.value);
+  const a = s[r.field];
+  if (a == null || !isFinite(a)) return false;     // 값이 없는 종목은 불일치로 처리
+  const v = Number(r.value);
+  if (!isFinite(v)) return false;
+  switch (r.op) {
+    case '>=': return a >= v;
+    case '<=': return a <= v;
+    case '>':  return a > v;
+    case '<':  return a < v;
+    case '==': return a === v;
+    default:   return false;
+  }
+}
+function evalFormula(s, f) {
+  if (!f) return false;
+  if (f.all) return true;
+  if (!f.rules || !f.rules.length) return false;
+  return f.logic === 'OR' ? f.rules.some((r) => evalRule(s, r)) : f.rules.every((r) => evalRule(s, r));
+}
+function allFormulas() { return [...PRESETS, ...state.formulas]; }
+function getFormula(id) { return allFormulas().find((f) => f.id === id) || PRESETS.find((p) => p.id === 'preset:all'); }
+function matchStocks(f) { return state.data ? state.data.stocks.filter((s) => evalFormula(s, f)) : []; }
+
+function ruleText(r) {
+  const f = FIELD_MAP[r.field];
+  if (!f) return '알 수 없는 조건';
+  if (f.type === 'bool') return `${f.label} ${Number(r.value) === 1 ? '예' : '아니오'}`;
+  const op = { '>=': '≥', '<=': '≤', '>': '>', '<': '<', '==': '=' }[r.op] || r.op;
+  const val = Number(r.value);
+  const vtxt = Math.abs(val) >= 1000 ? NF.format(val) : Number.isInteger(val) ? String(val) : val.toFixed(2);
+  return `${f.label} ${op} ${vtxt}${f.unit || ''}`;
+}
+function formulaRulesText(f) {
+  if (f.all) return '조건 없음 (전체 종목)';
+  if (!f.rules || !f.rules.length) return '조건 없음';
+  const joiner = f.logic === 'OR' ? ' 또는 ' : ' 그리고 ';
+  return f.rules.map(ruleText).join(joiner);
+}
+function sanitizeFormula(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const name = String(raw.name ?? '').trim().slice(0, 60);
+  if (!name) return null;
+  const logic = raw.logic === 'OR' ? 'OR' : 'AND';
+  const rules = [];
+  for (const r of Array.isArray(raw.rules) ? raw.rules : []) {
+    const f = FIELD_MAP[r && r.field];
+    if (!f) continue;
+    let op = VALID_OPS.has(r.op) ? r.op : '>=';
+    let value = Number(r.value);
+    if (f.type === 'bool') { op = '=='; value = value ? 1 : 0; }
+    else if (!isFinite(value)) continue;
+    rules.push({ field: f.key, op, value });
+  }
+  if (!rules.length) return null;
+  const now = new Date().toISOString();
+  return {
+    id: (typeof raw.id === 'string' && raw.id && !raw.id.startsWith('preset:')) ? raw.id : uid(),
+    name, memo: String(raw.memo ?? '').slice(0, 200), logic, rules,
+    createdAt: raw.createdAt || now, updatedAt: now,
+  };
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   저장 · 설정
+   ════════════════════════════════════════════════════════════════════════════ */
+function loadStored() {
+  const prefs = store.get(LS_KEYS.prefs, null);
+  if (prefs && typeof prefs === 'object') {
+    state.prefs = { ...state.prefs, ...prefs, chart: { ...state.prefs.chart, ...(prefs.chart || {}), overlays: { ...state.prefs.chart.overlays, ...((prefs.chart || {}).overlays || {}) }, panels: { ...state.prefs.chart.panels, ...((prefs.chart || {}).panels || {}) } } };
+  }
+  state.selectedFormulaId = state.prefs.selectedFormula || 'preset:maAligned';
+  state.screenerSort = state.prefs.sort || 'marketCap_desc';
+  const savedFormulas = store.get(LS_KEYS.formulas, []);
+  state.formulas = Array.isArray(savedFormulas) ? savedFormulas.map(sanitizeFormula).filter(Boolean) : [];
+  const favs = store.get(LS_KEYS.favorites, {});
+  state.favorites = (favs && typeof favs === 'object') ? favs : {};
+}
+function savePrefs() {
+  state.prefs.selectedFormula = state.selectedFormulaId;
+  state.prefs.sort = state.screenerSort;
+  store.set(LS_KEYS.prefs, state.prefs);
+}
+function persistFormulas() { store.set(LS_KEYS.formulas, state.formulas); }
+function persistFavorites() { store.set(LS_KEYS.favorites, state.favorites); }
+
+function applyTheme() {
+  const explicit = state.prefs.theme;
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = explicit === 'dark' || explicit === 'light' ? explicit : (prefersDark ? 'dark' : 'light');
+  document.documentElement.dataset.theme = theme;
+  $('#themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+  const mt = document.querySelector('meta[name="theme-color"]');
+  if (mt) mt.setAttribute('content', theme === 'dark' ? '#0d1117' : '#1d4ed8');
+}
+function toggleTheme() {
+  state.prefs.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  savePrefs();
+  applyTheme();
+  renderChartControls();
+  if (state.activeTab === 'chart') drawChart();
+}
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   탭 전환
+   ════════════════════════════════════════════════════════════════════════════ */
+function switchTab(name) {
+  state.activeTab = name;
+  $$('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+  $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+  window.scrollTo(0, 0);
+  if (!state.data) return;
+  if (name === 'screener') renderScreener();
+  else if (name === 'builder') { renderMyFormulas(); renderPresetCards(); }
+  else if (name === 'chart') {
+    if (!state.chart.code) openChart(state.data.stocks[0].code, false);
+    requestAnimationFrame(() => drawChart());
+  } else if (name === 'favorites') renderFavorites();
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   🔍 조건식 검색
+   ════════════════════════════════════════════════════════════════════════════ */
+function renderFormulaChips() {
+  const box = $('#formulaChips');
+  const presets = PRESETS.filter((p) => !p.all);
+  const allPreset = PRESETS.find((p) => p.all);
+  const chip = (f) => {
+    const n = matchStocks(f).length;
+    return `<button class="chip ${f.id === state.selectedFormulaId ? 'active' : ''}" data-formula-id="${esc(f.id)}" title="${esc(f.memo || f.name)}">${esc(f.name)}<span class="cnt">${n}</span></button>`;
+  };
+  let html = `<span class="chip-divider">기본 조건식</span>` + presets.map(chip).join('');
+  if (state.formulas.length) html += `<span class="chip-divider">내 조건식</span>` + state.formulas.map(chip).join('');
+  if (allPreset) html += `<span class="chip-divider">전체</span>` + chip(allPreset);
+  box.innerHTML = html;
+}
+
+const SORT_DIR = { marketCap_desc: ['marketCap', -1], marketCap_asc: ['marketCap', 1], chg1d_desc: ['chg1d', -1], chg1d_asc: ['chg1d', 1],
+  volRatio20_desc: ['volRatio20', -1], rsi14_asc: ['rsi14', 1], rsi14_desc: ['rsi14', -1], pctFrom52wHigh_desc: ['pctFrom52wHigh', -1],
+  close_desc: ['close', -1] };
+function sortStocks(list, sortKey) {
+  const arr = list.slice();
+  if (sortKey === 'name_asc') { arr.sort((a, b) => a.name.localeCompare(b.name, 'ko')); return arr; }
+  const [key, dir] = SORT_DIR[sortKey] || SORT_DIR.marketCap_desc;
+  arr.sort((a, b) => {
+    const va = a[key], vb = b[key];
+    const na = va == null || !isFinite(va), nb = vb == null || !isFinite(vb);
+    if (na && nb) return 0;
+    if (na) return 1;
+    if (nb) return -1;
+    return dir * (va - vb);
+  });
+  return arr;
+}
+
+function renderScreener() {
+  if (!state.data) return;
+  renderFormulaChips();
+  const f = getFormula(state.selectedFormulaId);
+
+  // 조건식 설명
+  const rulesHtml = f.all ? '<span class="chip rule">조건 없음 · 전체 보기</span>'
+    : f.rules.map((r) => `<span class="chip rule">${esc(ruleText(r))}</span>`).join('');
+  $('#formulaDesc').innerHTML =
+    `<b>${esc(f.name)}</b>${f.memo ? ' · ' + esc(f.memo) : ''}` +
+    (f.all ? '' : `<span class="logic-tag">${f.logic === 'OR' ? 'OR · 하나라도 만족' : 'AND · 모두 만족'}</span>`) +
+    `<div class="chips">${rulesHtml}</div>`;
+
+  const matched = matchStocks(f);
+  const total = state.data.stocks.length;
+  const q = state.screenerQuery.trim().toLowerCase();
+  let shown = matched;
+  if (q) shown = matched.filter((s) => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q));
+  shown = sortStocks(shown, state.screenerSort);
+
+  $('#matchCount').textContent = shown.length;
+  $('#matchSub').textContent = q ? `/ 조건 일치 ${matched.length}개 중 검색 · 전체 ${total}종목` : `/ 전체 ${total}종목`;
+
+  const table = $('#screenerTable');
+  if (!shown.length) {
+    table.innerHTML = `<div class="empty">${q ? '검색어에 맞는 종목이 없습니다.' : (f.all ? '표시할 종목이 없습니다.' : '이 조건에 맞는 종목이 없습니다.<br>⚙️ 조건식 만들기에서 값을 넓혀 보세요.')}</div>`;
+    return;
+  }
+  const head = `<div class="stock-row stock-head">
+      <span class="cell name">종목명 (코드 · 시장)</span><span class="cell">종가</span><span class="cell">등락률(1일)</span>
+      <span class="cell">거래량배수</span><span class="cell">RSI</span><span class="cell">52주고점비</span>
+      <span class="cell">PER</span><span class="cell">PBR</span><span class="cell">시가총액</span></div>`;
+  const rows = shown.map((s) => `<button type="button" class="stock-row" data-code="${esc(s.code)}" title="${esc(s.name)} 차트 보기">
+      <span class="cell name"><b>${esc(s.name)}</b><small>${esc(s.code)} · ${esc(s.market)}</small></span>
+      <span class="cell num" data-label="종가"><b>${fmtInt(s.close)}</b></span>
+      <span class="cell num ${chgClass(s.chg1d)}" data-label="등락률(1일)"><b>${fmtPct(s.chg1d)}</b></span>
+      <span class="cell num" data-label="거래량배수">${fmtFixed(s.volRatio20, 2)}${s.volRatio20 != null ? '배' : ''}</span>
+      <span class="cell num" data-label="RSI 14">${fmtFixed(s.rsi14, 1)}</span>
+      <span class="cell num" data-label="52주 고점비">${fmtPct(s.pctFrom52wHigh, 1)}</span>
+      <span class="cell num" data-label="PER">${fmtFixed(s.per, 2)}</span>
+      <span class="cell num" data-label="PBR">${fmtFixed(s.pbr, 2)}</span>
+      <span class="cell num" data-label="시가총액">${fmtCap(s.marketCap)}</span>
+    </button>`).join('');
+  table.innerHTML = head + rows;
+}
+
+function selectFormula(id) {
+  state.selectedFormulaId = id;
+  savePrefs();
+  renderScreener();
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   ⚙️ 조건식 만들기
+   ════════════════════════════════════════════════════════════════════════════ */
+function renderMyFormulas() {
+  const box = $('#myFormulas');
+  $('#myFormulaCount').textContent = state.formulas.length ? `${state.formulas.length}개 저장됨 (이 브라우저에만 저장)` : '아직 저장된 조건식이 없습니다';
+  if (!state.formulas.length) {
+    box.innerHTML = '<div class="empty" style="padding:14px 6px">아직 만든 조건식이 없습니다. 아래 <b>새 조건식 만들기</b>에서 조건을 추가하거나, 기본 조건식을 <b>복사해서 편집</b>해 보세요.</div>';
+    return;
+  }
+  box.innerHTML = state.formulas.map((f) => {
+    const n = matchStocks(f).length;
+    return `<div class="formula-card ${state.editingId === f.id ? 'editing' : ''}" data-id="${esc(f.id)}">
+      <div class="fc-main">
+        <div class="fc-name">${esc(f.name)}<span class="mine-tag">내 조건식</span></div>
+        <div class="fc-meta">${f.logic === 'OR' ? '[OR] ' : '[AND] '}${esc(formulaRulesText(f))}<br>지금 일치 <span class="match-now">${n}종목</span>${f.memo ? ' · ' + esc(f.memo) : ''}</div>
+      </div>
+      <div class="fc-actions">
+        <button class="btn sm" data-action="edit" data-id="${esc(f.id)}">편집</button>
+        <button class="btn sm ghost" data-action="dup" data-id="${esc(f.id)}">복제</button>
+        <button class="btn sm danger" data-action="del" data-id="${esc(f.id)}">삭제</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderPresetCards() {
+  $('#presetCards').innerHTML = PRESETS.filter((p) => !p.all).map((f) => {
+    const n = matchStocks(f).length;
+    return `<div class="formula-card" data-preset="${esc(f.id)}">
+      <div class="fc-main">
+        <div class="fc-name">${esc(f.name)}</div>
+        <div class="fc-meta">${esc(formulaRulesText(f))}<br>지금 일치 <span class="match-now">${n}종목</span>${f.memo ? ' · ' + esc(f.memo) : ''}</div>
+      </div>
+      <div class="fc-actions">
+        <button class="btn sm" data-preset-copy="${esc(f.id)}">복사해서 편집</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openEditor(formula, opts = {}) {
+  if (formula) {
+    const isPreset = !!formula.id.startsWith('preset:');
+    state.builderName = opts.asCopy ? formula.name + ' (사본)' : formula.name;
+    state.builderMemo = formula.memo || '';
+    state.builderLogic = formula.logic === 'OR' ? 'OR' : 'AND';
+    state.builderRules = (formula.rules || []).map((r) => ({ ...r }));
+    state.editingId = (opts.asCopy || isPreset || formula.all) ? null : formula.id;
+  } else {
+    state.builderName = '';
+    state.builderMemo = '';
+    state.builderLogic = 'AND';
+    state.builderRules = [{ field: 'volRatio20', op: '>=', value: 2 }, { field: 'chg1d', op: '>', value: 0 }];
+    state.editingId = null;
+  }
+  if (!state.builderRules.length) state.builderRules = [{ field: 'chg1d', op: '>=', value: 0 }];
+  renderBuilderEditor();
+  renderMyFormulas();
+  if (opts.scroll !== false) {
+    const el = $('#editorPanel');
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function renderBuilderEditor() {
+  $('#editorTitle').textContent = state.editingId ? '조건식 편집' : '새 조건식 만들기';
+  $('#fName').value = state.builderName;
+  $('#fMemo').value = state.builderMemo;
+  $$('#logicToggle button').forEach((b) => b.classList.toggle('active', b.dataset.logic === state.builderLogic));
+  $('#btnDeleteEditing').hidden = !state.editingId;
+  renderRules();
+  updateBuilderPreview();
+}
+
+function renderRules() {
+  const groups = {};
+  FIELDS.forEach((f) => { (groups[f.group] = groups[f.group] || []).push(f); });
+  const fieldOptions = (sel) => Object.entries(groups).map(([g, fs]) =>
+    `<optgroup label="${esc(g)}">${fs.map((f) => `<option value="${f.key}" ${f.key === sel ? 'selected' : ''}>${esc(f.label)}${f.unit ? ' (' + f.unit + ')' : ''}</option>`).join('')}</optgroup>`).join('');
+
+  $('#ruleList').innerHTML = state.builderRules.map((r, i) => {
+    const f = FIELD_MAP[r.field] || FIELDS[0];
+    if (f.type === 'bool') {
+      return `<div class="rule-row" data-idx="${i}">
+        <select class="rule-field" aria-label="조건 항목">${fieldOptions(r.field)}</select>
+        <select class="rule-op" disabled aria-label="연산자"><option value="==">같음 (=)</option></select>
+        <select class="rule-val" aria-label="값">
+          <option value="1" ${Number(r.value) === 1 ? 'selected' : ''}>예 (해당 종목)</option>
+          <option value="0" ${Number(r.value) === 0 ? 'selected' : ''}>아니오 (아닌 종목)</option>
+        </select>
+        <button type="button" class="rule-del" data-idx="${i}" title="조건 삭제" aria-label="조건 삭제">✕</button>
+      </div>`;
+    }
+    const ops = ['>=', '<=', '>', '<'];
+    return `<div class="rule-row" data-idx="${i}">
+      <select class="rule-field" aria-label="조건 항목">${fieldOptions(r.field)}</select>
+      <select class="rule-op" aria-label="연산자">${ops.map((o) => `<option value="${o}" ${o === r.op ? 'selected' : ''}>${OP_TEXT[o]}</option>`).join('')}</select>
+      <input class="rule-val" type="number" step="any" inputmode="decimal" value="${esc(r.value)}" placeholder="값" aria-label="값">
+      <button type="button" class="rule-del" data-idx="${i}" title="조건 삭제" aria-label="조건 삭제">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function updateBuilderPreview() {
+  if (!state.data) return;
+  const matches = state.data.stocks.filter((s) => evalFormula(s, { logic: state.builderLogic, rules: state.builderRules }));
+  $('#previewCount').textContent = matches.length;
+  const chips = matches.slice(0, 16).map((s) => `<button type="button" class="chip small" data-preview-code="${esc(s.code)}">${esc(s.name)}</button>`).join('');
+  $('#previewChips').innerHTML = matches.length
+    ? chips + (matches.length > 16 ? `<span class="muted" style="font-size:12px">외 ${matches.length - 16}종목</span>` : '')
+    : '<span class="muted" style="font-size:12px">조건에 맞는 종목이 없습니다. 값을 조금 넓혀 보세요.</span>';
+}
+
+function validateBuilder() {
+  const name = $('#fName').value.trim();
+  if (!name) { toast('조건식 이름을 입력해 주세요'); $('#fName').focus(); return null; }
+  if (!state.builderRules.length) { toast('조건을 하나 이상 추가해 주세요'); return null; }
+  const rules = [];
+  for (const r of state.builderRules) {
+    const f = FIELD_MAP[r.field];
+    if (!f) { toast('조건 항목을 확인해 주세요'); return null; }
+    if (f.type === 'bool') { rules.push({ field: r.field, op: '==', value: Number(r.value) ? 1 : 0 }); continue; }
+    const v = Number(r.value);
+    if (r.value === '' || r.value === null || !isFinite(v)) { toast('조건 값에 올바른 숫자를 입력해 주세요'); return null; }
+    rules.push({ field: r.field, op: VALID_OPS.has(r.op) && r.op !== '==' ? r.op : '>=', value: v });
+  }
+  return { name, memo: $('#fMemo').value.trim().slice(0, 200), logic: state.builderLogic, rules };
+}
+
+function saveFormula() {
+  const data = validateBuilder();
+  if (!data) return;
+  const now = new Date().toISOString();
+  let saved;
+  if (state.editingId) {
+    const f = state.formulas.find((x) => x.id === state.editingId);
+    if (!f) { state.editingId = null; return saveFormula(); }
+    Object.assign(f, data, { updatedAt: now });
+    saved = f;
+  } else {
+    saved = { id: uid(), ...data, createdAt: now, updatedAt: now };
+    state.formulas.push(saved);
+    state.editingId = saved.id;
+  }
+  persistFormulas();
+  state.selectedFormulaId = saved.id;   // 저장한 조건식을 바로 검색 탭에 적용
+  savePrefs();
+  renderMyFormulas();
+  renderBuilderEditor();
+  renderScreener();
+  toast(`「${saved.name}」 조건식을 저장했습니다`);
+}
+
+function deleteFormulaById(id) {
+  const f = state.formulas.find((x) => x.id === id);
+  if (!f) return;
+  if (!window.confirm(`「${f.name}」 조건식을 삭제할까요?`)) return;
+  state.formulas = state.formulas.filter((x) => x.id !== id);
+  if (state.editingId === id) {
+    state.editingId = null;
+    state.builderName = ''; state.builderMemo = '';
+    state.builderLogic = 'AND';
+    state.builderRules = [{ field: 'volRatio20', op: '>=', value: 2 }, { field: 'chg1d', op: '>', value: 0 }];
+  }
+  if (state.selectedFormulaId === id) state.selectedFormulaId = 'preset:maAligned';
+  persistFormulas();
+  savePrefs();
+  renderMyFormulas();
+  renderPresetCards();
+  renderBuilderEditor();
+  renderScreener();
+  toast('조건식을 삭제했습니다');
+}
+
+function exportFormulas() {
+  if (!state.formulas.length) { toast('내보낼 내 조건식이 없습니다. 먼저 조건식을 저장해 주세요'); return; }
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+  const payload = { app: 'kr-stock-screener', type: 'formulas', version: 1, exportedAt: now.toISOString(), formulas: state.formulas };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `주식조건식-${stamp}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  toast(`내 조건식 ${state.formulas.length}개를 JSON 파일로 내보냈습니다`);
+}
+
+function importFormulasText(text) {
+  let parsed;
+  try { parsed = JSON.parse(text); } catch (e) { toast('JSON 파일을 읽을 수 없습니다'); return; }
+  const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed && parsed.formulas) ? parsed.formulas : []);
+  const incoming = [];
+  for (const raw of list) {
+    const f = sanitizeFormula(raw);
+    if (!f) continue;
+    f.id = uid();           // 기존 조건식과 겹치지 않게 새 id
+    incoming.push(f);
+  }
+  if (!incoming.length) { toast('가져올 수 있는 조건식이 없습니다 (형식 확인 필요)'); return; }
+  state.formulas.push(...incoming);
+  persistFormulas();
+  renderMyFormulas(); renderPresetCards(); renderScreener();
+  toast(`조건식 ${incoming.length}개를 가져왔습니다`);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   📈 차트 분석 — 보조지표 계산 (scripts/fetch_data.py 와 같은 수식)
+   ════════════════════════════════════════════════════════════════════════════ */
+function compactSeries(arr) {
+  const idx = [], vals = [];
+  for (let i = 0; i < arr.length; i++) if (arr[i] != null) { idx.push(i); vals.push(arr[i]); }
+  return [idx, vals];
+}
+function expandSeries(idx, vals, n) {
+  const out = new Array(n).fill(null);
+  for (let k = 0; k < idx.length; k++) out[idx[k]] = vals[k];
+  return out;
+}
+function smaSeries(vals, n) {
+  const out = new Array(vals.length).fill(null);
+  if (n <= 0 || vals.length < n) return out;
+  let s = 0;
+  for (let i = 0; i < n; i++) s += vals[i];
+  out[n - 1] = s / n;
+  for (let i = n; i < vals.length; i++) { s += vals[i] - vals[i - n]; out[i] = s / n; }
+  return out;
+}
+function emaSeries(vals, n) {
+  const out = new Array(vals.length).fill(null);
+  if (n <= 0 || vals.length < n) return out;
+  const k = 2 / (n + 1);
+  let s = 0;
+  for (let i = 0; i < n; i++) s += vals[i];
+  let prev = s / n;
+  out[n - 1] = prev;
+  for (let i = n; i < vals.length; i++) { prev = vals[i] * k + prev * (1 - k); out[i] = prev; }
+  return out;
+}
+function emaSkipNone(vals, n) {
+  const [idx, c] = compactSeries(vals);
+  return expandSeries(idx, emaSeries(c, n), vals.length);
+}
+function rsiSeries(vals, n = 14) {
+  const out = new Array(vals.length).fill(null);
+  if (vals.length < n + 1) return out;
+  let gains = 0, losses = 0;
+  for (let i = 1; i <= n; i++) { const d = vals[i] - vals[i - 1]; gains += Math.max(d, 0); losses += Math.max(-d, 0); }
+  let ag = gains / n, al = losses / n;
+  const calc = () => al === 0 ? 100 : (ag === 0 ? 0 : 100 - 100 / (1 + ag / al));
+  out[n] = calc();
+  for (let i = n + 1; i < vals.length; i++) {
+    const d = vals[i] - vals[i - 1];
+    ag = (ag * (n - 1) + Math.max(d, 0)) / n;
+    al = (al * (n - 1) + Math.max(-d, 0)) / n;
+    out[i] = calc();
+  }
+  return out;
+}
+function macdSeries(vals, fast = 12, slow = 26, signal = 9) {
+  const ef = emaSeries(vals, fast), es = emaSeries(vals, slow);
+  const macd = vals.map((_, i) => (ef[i] == null || es[i] == null) ? null : ef[i] - es[i]);
+  const sig = emaSkipNone(macd, signal);
+  const hist = vals.map((_, i) => (macd[i] == null || sig[i] == null) ? null : macd[i] - sig[i]);
+  return { macd, signal: sig, hist };
+}
+function bollingerSeries(vals, n = 20, k = 2) {
+  const mid = smaSeries(vals, n);
+  const upper = new Array(vals.length).fill(null), lower = new Array(vals.length).fill(null);
+  for (let i = n - 1; i < vals.length; i++) {
+    const m = mid[i];
+    let s = 0;
+    for (let j = i - n + 1; j <= i; j++) { const d = vals[j] - m; s += d * d; }
+    const sd = Math.sqrt(s / n);
+    upper[i] = m + k * sd; lower[i] = m - k * sd;
+  }
+  return { upper, mid, lower };
+}
+
+function getIndicators(code) {
+  if (state.chart.indCache[code]) return state.chart.indCache[code];
+  const s = state.byCode.get(code);
+  if (!s) return null;
+  const n = state.data.dates.length;
+  const [idx, closes] = compactSeries(s.series.c);
+  const ex = (arr) => expandSeries(idx, arr, n);
+  const bb = bollingerSeries(closes, 20, 2);
+  const mc = macdSeries(closes);
+  const obj = {
+    ma5: ex(smaSeries(closes, 5)), ma20: ex(smaSeries(closes, 20)),
+    ma60: ex(smaSeries(closes, 60)), ma120: ex(smaSeries(closes, 120)),
+    bbUpper: ex(bb.upper), bbMid: ex(bb.mid), bbLower: ex(bb.lower),
+    rsi: ex(rsiSeries(closes, 14)),
+    macd: ex(mc.macd), macdSignal: ex(mc.signal), macdHist: ex(mc.hist),
+  };
+  state.chart.indCache[code] = obj;
+  return obj;
+}
+
+/* ──────────────── 차트 요약 카드 ──────────────── */
+function prevCloseOf(stock) {
+  const c = stock.series.c;
+  let i = c.length - 1;
+  while (i >= 0 && c[i] == null) i--;
+  for (let j = i - 1; j >= 0; j--) if (c[j] != null) return c[j];
+  return null;
+}
+function renderSummary(stock) {
+  const box = $('#summaryCard');
+  if (!stock) { box.innerHTML = '<div class="empty">종목을 선택하세요.</div>'; return; }
+  const prev = prevCloseOf(stock);
+  const diff = prev != null ? stock.close - prev : null;
+  const cls = chgClass(stock.chg1d);
+  const fav = !!state.favorites[stock.code];
+  const favBtn = $('#btnFavToggle');
+  favBtn.textContent = fav ? '★ 관심종목 해제' : '☆ 관심종목 추가';
+  favBtn.classList.toggle('fav-on', fav);
+
+  const matched = allFormulas().filter((f) => !f.all && evalFormula(stock, f));
+  const badges = matched.length
+    ? matched.map((f) => `<button type="button" class="badge ${f.id.startsWith('preset:') ? '' : 'mine'}" data-badge-formula="${esc(f.id)}" title="이 조건식으로 검색 결과 보기">${esc(f.name)}</button>`).join('')
+    : '<span class="muted" style="font-weight:600">현재 만족하는 조건식 없음</span>';
+  const stat = (label, val, cls2 = '') => `<div class="stat"><span>${esc(label)}</span><b class="${cls2}">${val}</b></div>`;
+
+  box.innerHTML = `
+    <div class="summary-head">
+      <div class="summary-name">
+        <h2>${esc(stock.name)} <small>${esc(stock.code)} · ${esc(stock.market)}</small></h2>
+        <div class="meta">기준일 ${esc(state.data.meta.marketDate)} 종가 · 일봉(EOD) · ${esc(state.data.meta.source.includes('네이버') ? '네이버 금융 공개 시세' : state.data.meta.source)}</div>
+      </div>
+      <div class="price-block">
+        <div class="price-big">${fmtInt(stock.close)}<small>원</small></div>
+        <div class="chg ${cls}">${diff != null ? (diff > 0 ? '+' : '') + fmtInt(diff) + '원 ' : ''}(${fmtPct(stock.chg1d)})</div>
+      </div>
+    </div>
+    <div class="summary-grid">
+      ${stat('시가총액', fmtCap(stock.marketCap))}
+      ${stat('PER', stock.per != null ? stock.per.toFixed(2) + '배' : '-')}
+      ${stat('PBR', stock.pbr != null ? stock.pbr.toFixed(2) + '배' : '-')}
+      ${stat('배당수익률', stock.dividendYield != null ? stock.dividendYield.toFixed(2) + '%' : '-')}
+      ${stat('거래량', fmtCompact(stock.volume) + (stock.volume != null ? '주' : ''))}
+      ${stat('거래량 배수(20일)', stock.volRatio20 != null ? stock.volRatio20.toFixed(2) + '배' : '-')}
+      ${stat('52주 최고', fmtInt(stock.high52w))}
+      ${stat('52주 최저', fmtInt(stock.low52w))}
+      ${stat('52주 고점 대비', fmtPct(stock.pctFrom52wHigh, 1), chgClass(stock.pctFrom52wHigh))}
+      ${stat('RSI 14', fmtFixed(stock.rsi14, 1))}
+      ${stat('이평선 정배열', stock.maAligned ? '예' : '아니오')}
+      ${stat('골든크로스(당일)', stock.goldenCross ? '예' : '아니오')}
+    </div>
+    <div class="badge-row"><span>현재 걸린 조건식</span>${badges}</div>`;
+}
+
+/* ──────────────── 차트 컨트롤 ──────────────── */
+function renderChartControls() {
+  const c = state.prefs.chart;
+  const pal = currentPalette();
+  $('#rangeButtons').innerHTML = [['1M', '1개월'], ['3M', '3개월'], ['6M', '6개월'], ['1Y', '1년']]
+    .map(([k, l]) => `<button type="button" data-range="${k}" class="${c.range === k ? 'active' : ''}">${l}</button>`).join('');
+  const ovs = [['ma5', 'MA5', pal.ma5], ['ma20', 'MA20', pal.ma20], ['ma60', 'MA60', pal.ma60], ['ma120', 'MA120', pal.ma120], ['bb', '볼린저밴드', pal.bb]];
+  $('#overlayToggles').innerHTML = ovs.map(([k, l, col]) =>
+    `<button type="button" class="chip small toggle ${c.overlays[k] ? '' : 'off'}" data-overlay="${k}"><span class="dot" style="background:${col}"></span>${l}</button>`).join('');
+  const pns = [['rsi', 'RSI 14', pal.rsi], ['macd', 'MACD', pal.macd]];
+  $('#panelToggles').innerHTML = pns.map(([k, l, col]) =>
+    `<button type="button" class="chip small toggle ${c.panels[k] ? '' : 'off'}" data-panel="${k}"><span class="dot" style="background:${col}"></span>${l}</button>`).join('');
+}
+
+function openChart(code, goTab = true) {
+  const stock = state.byCode.get(code);
+  if (!stock) return;
+  state.chart.code = code;
+  state.chart.hover = null;
+  state.chart.geom = null;
+  $('#chartStockSelect').value = code;
+  $('#chartTooltip').hidden = true;
+  renderSummary(stock);
+  renderChartControls();
+  if (goTab) switchTab('chart');
+  else requestAnimationFrame(() => drawChart());
+}
+
+/* ──────────────── 차트 그리기 ──────────────── */
+function hexA(hex, a) {
+  const h = hex.replace('#', '');
+  const v = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const r = parseInt(v.slice(0, 2), 16), g = parseInt(v.slice(2, 4), 16), b = parseInt(v.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+const axisPrice = (p) => p >= 100 ? NF.format(Math.round(p)) : p >= 10 ? p.toFixed(1) : p.toFixed(2);
+const axisVal = (v) => Math.abs(v) >= 100 ? NF.format(Math.round(v)) : Math.abs(v) >= 1 ? v.toFixed(1) : v.toFixed(2);
+function dateLabel(iso, count) {
+  if (count <= 25) return iso.slice(5).replace('-', '.');
+  return iso.slice(2, 10).replace(/-/g, '.');
+}
+
+function drawChart() {
+  const stock = state.chart.code ? state.byCode.get(state.chart.code) : null;
+  const canvas = $('#chartCanvas'), wrap = $('#chartWrap');
+  if (!stock || !canvas || !wrap) return;
+  const cssW = Math.floor(wrap.clientWidth);
+  if (cssW < 60) return;
+
+  const pal = currentPalette();
+  const ind = getIndicators(stock.code);
+  const S = stock.series;
+  let last = S.c.length - 1;
+  while (last >= 0 && S.c[last] == null) last--;
+  if (last < 0) return;
+  const bars = RANGE_BARS[state.prefs.chart.range] || 125;
+  const from = Math.max(0, last - bars + 1), to = last, count = to - from + 1;
+  const ov = state.prefs.chart.overlays, pn = state.prefs.chart.panels;
+
+  /* ── 레이아웃 ── */
+  const padL = 6, padR = 62, padT = 6, gap = 14, dateH = 20;
+  const mainH = Math.max(196, Math.min(330, Math.round(cssW * 0.56)));
+  const volH = 52;
+  const rsiH = pn.rsi ? 74 : 0, macdH = pn.macd ? 74 : 0;
+  const priceTop = padT, priceBot = priceTop + mainH;
+  const volTop = priceBot + gap, volBot = volTop + volH;
+  let cursor = volBot + gap;
+  const rsiTop = cursor; if (pn.rsi) cursor += rsiH + gap;
+  const macdTop = cursor; if (pn.macd) cursor += macdH + gap;
+  const contentBot = cursor - gap;
+  const cssH = cursor + dateH;
+
+  const dpr = window.devicePixelRatio || 1;
+  canvas.style.width = cssW + 'px';
+  canvas.style.height = cssH + 'px';
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+  ctx.font = '10.5px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.textBaseline = 'middle';
+
+  const plotW = cssW - padL - padR;
+  const step = plotW / count;
+  const xOf = (i) => padL + (i - from + 0.5) * step;
+  state.chart.geom = { from, to, padL, plotW, step, cssW };
+
+  /* ── 가격 축 ── */
+  let pMin = Infinity, pMax = -Infinity;
+  const consider = (v) => { if (v != null && isFinite(v)) { if (v < pMin) pMin = v; if (v > pMax) pMax = v; } };
+  for (let i = from; i <= to; i++) {
+    consider(S.h[i]); consider(S.l[i]);
+    if (ov.ma5) consider(ind.ma5[i]);
+    if (ov.ma20) consider(ind.ma20[i]);
+    if (ov.ma60) consider(ind.ma60[i]);
+    if (ov.ma120) consider(ind.ma120[i]);
+    if (ov.bb) { consider(ind.bbUpper[i]); consider(ind.bbLower[i]); }
+  }
+  if (!isFinite(pMin) || !isFinite(pMax)) return;
+  const padP = (pMax - pMin) * 0.05 || Math.abs(pMax) * 0.01 || 1;
+  pMin -= padP; pMax += padP;
+  const yP = (p) => priceBot - (p - pMin) / (pMax - pMin) * mainH;
+
+  /* ── 격자 · 가격 눈금 ── */
+  ctx.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) {
+    const gy = Math.round(priceTop + mainH * k / 4) + 0.5;
+    ctx.strokeStyle = pal.grid;
+    ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy); ctx.stroke();
+    ctx.fillStyle = pal.axis; ctx.textAlign = 'left';
+    ctx.fillText(axisPrice(pMax - (pMax - pMin) * k / 4), padL + plotW + 6, gy);
+  }
+
+  /* ── 볼린저밴드 채움 ── */
+  if (ov.bb) {
+    let seg = [];
+    const flush = () => {
+      if (seg.length > 1) {
+        ctx.beginPath();
+        seg.forEach(([x, yu], k) => k ? ctx.lineTo(x, yu) : ctx.moveTo(x, yu));
+        for (let k = seg.length - 1; k >= 0; k--) ctx.lineTo(seg[k][0], seg[k][2]);
+        ctx.closePath();
+        ctx.fillStyle = hexA(pal.bb, 0.10); ctx.fill();
+      }
+      seg = [];
+    };
+    for (let i = from; i <= to; i++) {
+      const u = ind.bbUpper[i], l = ind.bbLower[i];
+      if (u == null || l == null) { flush(); continue; }
+      seg.push([xOf(i), yP(u), yP(l)]);
+    }
+    flush();
+  }
+
+  /* ── 캔들 ── */
+  const bw = Math.max(1.5, Math.min(11, step * 0.62));
+  for (let i = from; i <= to; i++) {
+    const o = S.o[i], h = S.h[i], l = S.l[i], c = S.c[i];
+    if (o == null || h == null || l == null || c == null) continue;
+    const up = c >= o, col = up ? pal.up : pal.down, x = xOf(i);
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, Math.min(1.6, bw * 0.22));
+    ctx.beginPath(); ctx.moveTo(x, yP(h)); ctx.lineTo(x, yP(l)); ctx.stroke();
+    const yo = yP(o), yc = yP(c);
+    ctx.fillStyle = col;
+    ctx.fillRect(x - bw / 2, Math.min(yo, yc), bw, Math.max(1, Math.abs(yc - yo)));
+  }
+
+  /* ── 선 그리기 도우미 ── */
+  const drawSeries = (arr, color, yMap, lineW = 1.5, dash = []) => {
+    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lineW; ctx.setLineDash(dash); ctx.lineJoin = 'round';
+    ctx.beginPath(); let pen = false;
+    for (let i = from; i <= to; i++) {
+      const v = arr[i];
+      if (v == null || !isFinite(v)) { pen = false; continue; }
+      const x = xOf(i), y = yMap(v);
+      if (!pen) { ctx.moveTo(x, y); pen = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke(); ctx.restore();
+  };
+  if (ov.bb) {
+    drawSeries(ind.bbUpper, pal.bb, yP, 1, [4, 3]);
+    drawSeries(ind.bbMid, pal.bb, yP, 1, [2, 3]);
+    drawSeries(ind.bbLower, pal.bb, yP, 1, [4, 3]);
+  }
+  if (ov.ma5) drawSeries(ind.ma5, pal.ma5, yP, 1.4);
+  if (ov.ma20) drawSeries(ind.ma20, pal.ma20, yP, 1.7);
+  if (ov.ma60) drawSeries(ind.ma60, pal.ma60, yP, 1.7);
+  if (ov.ma120) drawSeries(ind.ma120, pal.ma120, yP, 1.7);
+
+  /* ── 거래량 ── */
+  let vMax = 0;
+  for (let i = from; i <= to; i++) if (S.v[i] != null && S.v[i] > vMax) vMax = S.v[i];
+  if (vMax > 0) {
+    const vbw = Math.max(1, Math.min(11, step * 0.62));
+    for (let i = from; i <= to; i++) {
+      const v = S.v[i];
+      if (v == null) continue;
+      const h = Math.max(1, v / vMax * volH);
+      const up = (S.o[i] == null || S.c[i] == null) ? true : S.c[i] >= S.o[i];
+      ctx.fillStyle = hexA(up ? pal.up : pal.down, 0.45);
+      ctx.fillRect(xOf(i) - vbw / 2, volBot - h, vbw, h);
+    }
+    ctx.strokeStyle = pal.grid; ctx.beginPath();
+    ctx.moveTo(padL, Math.round(volBot) + 0.5); ctx.lineTo(padL + plotW, Math.round(volBot) + 0.5); ctx.stroke();
+    ctx.fillStyle = pal.axis; ctx.textAlign = 'left';
+    ctx.fillText('거래량', padL + 2, volTop + 8);
+    ctx.fillText(fmtCompact(vMax), padL + plotW + 6, volTop + 8);
+  }
+
+  /* ── RSI ── */
+  if (pn.rsi) {
+    const yR = (v) => rsiTop + rsiH - Math.max(0, Math.min(100, v)) / 100 * rsiH;
+    ctx.fillStyle = hexA(pal.rsi, 0.06);
+    ctx.fillRect(padL, yR(70), plotW, yR(30) - yR(70));
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(padL, yR(70)); ctx.lineTo(padL + plotW, yR(70));
+    ctx.moveTo(padL, yR(30)); ctx.lineTo(padL + plotW, yR(30)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = pal.axis; ctx.textAlign = 'left';
+    ctx.fillText('70', padL + plotW + 6, yR(70));
+    ctx.fillText('30', padL + plotW + 6, yR(30));
+    ctx.fillStyle = pal.label; ctx.textAlign = 'left'; ctx.fillText('RSI 14', padL + 2, rsiTop + 8);
+    drawSeries(ind.rsi, pal.rsi, yR, 1.6);
+    if (ind.rsi[to] != null) {
+      const w = ctx.measureText('RSI 14').width;
+      ctx.fillStyle = pal.rsi; ctx.textAlign = 'left';
+      ctx.fillText(ind.rsi[to].toFixed(1), padL + 2 + w + 7, rsiTop + 8);
+    }
+  }
+
+  /* ── MACD ── */
+  if (pn.macd) {
+    let m = 0;
+    for (let i = from; i <= to; i++) for (const v of [ind.macd[i], ind.macdSignal[i], ind.macdHist[i]]) if (v != null && Math.abs(v) > m) m = Math.abs(v);
+    if (m === 0) m = 1;
+    const mid = macdTop + macdH / 2;
+    const yM = (v) => mid - (v / m) * (macdH / 2 - 2);
+    ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, Math.round(mid) + 0.5); ctx.lineTo(padL + plotW, Math.round(mid) + 0.5); ctx.stroke();
+    const hbw = Math.max(1, Math.min(6, step * 0.42));
+    for (let i = from; i <= to; i++) {
+      const hv = ind.macdHist[i];
+      if (hv == null) continue;
+      const y = yM(hv);
+      ctx.fillStyle = hexA(hv >= 0 ? pal.up : pal.down, 0.75);
+      ctx.fillRect(xOf(i) - hbw / 2, Math.min(y, mid), hbw, Math.max(1, Math.abs(y - mid)));
+    }
+    drawSeries(ind.macd, pal.macd, yM, 1.5);
+    drawSeries(ind.macdSignal, pal.sig, yM, 1.5);
+    ctx.fillStyle = pal.label; ctx.textAlign = 'left'; ctx.fillText('MACD', padL + 2, macdTop + 8);
+    if (ind.macd[to] != null && ind.macdSignal[to] != null) {
+      const t1 = 'MACD ' + axisVal(ind.macd[to]), t2 = '신호 ' + axisVal(ind.macdSignal[to]);
+      const w1 = ctx.measureText(t1).width, w2 = ctx.measureText(t2).width;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = pal.macd; ctx.fillText(t1, padL + plotW - w1 - w2 - 12, macdTop + 8);
+      ctx.fillStyle = pal.sig;  ctx.fillText(t2, padL + plotW - w2, macdTop + 8);
+    }
+  }
+
+  /* ── 날짜 눈금 ── */
+  ctx.fillStyle = pal.axis;
+  const ticks = Math.min(5, count);
+  const labelY = cssH - dateH / 2 - 1;
+  for (let k = 0; k < ticks; k++) {
+    const i = from + Math.round((count - 1) * k / Math.max(1, ticks - 1));
+    let x = xOf(i);
+    ctx.textAlign = k === 0 ? 'left' : (k === ticks - 1 ? 'right' : 'center');
+    if (k === 0) x = padL;
+    if (k === ticks - 1) x = padL + plotW;
+    ctx.fillText(dateLabel(state.data.dates[i], count), x, labelY);
+  }
+
+  /* ── 십자선 · 툴팁 ── */
+  const hov = state.chart.hover;
+  const tip = $('#chartTooltip');
+  if (hov && hov.idx >= from && hov.idx <= to) {
+    const i = hov.idx, x = xOf(i);
+    ctx.save();
+    ctx.strokeStyle = pal.cross; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, priceTop); ctx.lineTo(Math.round(x) + 0.5, contentBot); ctx.stroke();
+    if (hov.cy >= priceTop && hov.cy <= priceBot) {
+      ctx.beginPath(); ctx.moveTo(padL, Math.round(hov.cy) + 0.5); ctx.lineTo(padL + plotW, Math.round(hov.cy) + 0.5); ctx.stroke();
+      ctx.setLineDash([]);
+      const price = pMin + (priceBot - hov.cy) / mainH * (pMax - pMin);
+      const txt = axisPrice(price);
+      ctx.fillStyle = pal.badgeBg;
+      ctx.fillRect(padL + plotW + 2, hov.cy - 9, padR - 4, 18);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+      ctx.fillText(txt, padL + plotW + 2 + (padR - 4) / 2, hov.cy);
+    }
+    ctx.setLineDash([]);
+    const dTxt = state.data.dates[i];
+    ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    const dw = ctx.measureText(dTxt).width + 12;
+    const dx = Math.max(padL, Math.min(x - dw / 2, padL + plotW - dw));
+    ctx.fillStyle = pal.badgeBg;
+    ctx.fillRect(dx, cssH - dateH + 3, dw, 16);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    ctx.fillText(dTxt, dx + dw / 2, cssH - dateH + 11);
+    ctx.restore();
+    ctx.font = '10.5px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+
+    tip.innerHTML = tooltipHTML(stock, ind, i);
+    tip.hidden = false;
+    const tw = tip.offsetWidth || 220;
+    let left = hov.cx + 14;
+    if (left + tw > cssW - 4) left = hov.cx - tw - 14;
+    if (left < 4) left = 4;
+    tip.style.left = left + 'px';
+    tip.style.top = '4px';
+  } else if (tip) {
+    tip.hidden = true;
+  }
+}
+
+function tooltipHTML(stock, ind, i) {
+  const S = stock.series, d = state.data.dates[i];
+  const o = S.o[i], h = S.h[i], l = S.l[i], c = S.c[i], v = S.v[i];
+  let p = i - 1;
+  while (p >= 0 && S.c[p] == null) p--;
+  const prev = p >= 0 ? S.c[p] : null;
+  const chg = (prev && c != null) ? (c / prev - 1) * 100 : null;
+  const ov = state.prefs.chart.overlays, pn = state.prefs.chart.panels;
+  const lines = [];
+  const ma = (label, arr) => arr[i] != null ? `<span><i>${label}</i> ${fmtInt(arr[i])}</span>` : '';
+  if (ov.ma5) { const s = ma('MA5', ind.ma5); if (s) lines.push(s); }
+  if (ov.ma20) { const s = ma('MA20', ind.ma20); if (s) lines.push(s); }
+  if (ov.ma60) { const s = ma('MA60', ind.ma60); if (s) lines.push(s); }
+  if (ov.ma120) { const s = ma('MA120', ind.ma120); if (s) lines.push(s); }
+  if (ov.bb && ind.bbUpper[i] != null) lines.push(`<span><i>BB</i> ${fmtInt(ind.bbLower[i])} ~ ${fmtInt(ind.bbUpper[i])}</span>`);
+  if (pn.rsi && ind.rsi[i] != null) lines.push(`<span><i>RSI</i> ${ind.rsi[i].toFixed(1)}</span>`);
+  if (pn.macd && ind.macd[i] != null) lines.push(`<span><i>MACD</i> ${axisVal(ind.macd[i])}</span><span><i>신호</i> ${ind.macdSignal[i] != null ? axisVal(ind.macdSignal[i]) : '-'}</span><span><i>히스</i> ${ind.macdHist[i] != null ? axisVal(ind.macdHist[i]) : '-'}</span>`);
+  const volRatio = (function () {
+    // 표시 중인 시점의 거래량 배수(직전 20거래일 평균) — 툴팁용 간단 계산
+    let sum = 0, n = 0;
+    for (let j = i - 20; j < i; j++) { if (j >= 0 && S.v[j] != null) { sum += S.v[j]; n++; } }
+    if (!n || v == null) return null;
+    return v / (sum / n);
+  })();
+  return `<div class="tt-date">${d} (${weekday(d)})</div>
+    <div class="tt-grid">
+      <span>시가</span><b>${fmtInt(o)}</b><span>고가</span><b>${fmtInt(h)}</b>
+      <span>저가</span><b>${fmtInt(l)}</b><span>종가</span><b>${fmtInt(c)}</b>
+      <span>등락</span><b class="${chgClass(chg)}">${fmtPct(chg)}</b><span>거래량</span><b>${fmtCompact(v)}</b>
+    </div>
+    <div class="tt-line">${volRatio != null ? `<span><i>거래량배수</i> ${volRatio.toFixed(2)}배</span>` : ''}${lines.join('')}</div>`;
+}
+
+/* ──────────────── 차트 포인터(마우스·터치) ──────────────── */
+function onChartPointer(e) {
+  const g = state.chart.geom;
+  const canvas = $('#chartCanvas');
+  if (!g || !canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+  let idx = g.from + Math.floor((cx - g.padL) / g.step);
+  if (idx < g.from || idx > g.to || cx < g.padL || cx > g.padL + g.plotW) {
+    if (state.chart.hover) { state.chart.hover = null; drawChart(); }
+    return;
+  }
+  state.chart.hover = { idx, cx, cy };
+  drawChart();
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   ⭐ 관심종목
+   ════════════════════════════════════════════════════════════════════════════ */
+function isFavorite(code) { return !!state.favorites[code]; }
+function toggleFavorite(code) {
+  if (state.favorites[code]) {
+    delete state.favorites[code];
+    toast('관심종목에서 해제했습니다');
+  } else {
+    state.favorites[code] = { memo: '', addedAt: new Date().toISOString() };
+    toast('관심종목에 추가했습니다');
+  }
+  persistFavorites();
+}
+
+function renderFavorites() {
+  const box = $('#favList');
+  if (!state.data) return;
+  const codes = Object.keys(state.favorites).filter((c) => state.byCode.has(c));
+  $('#favCount').textContent = codes.length ? `${codes.length}종목` : '';
+  if (!codes.length) {
+    box.innerHTML = '<div class="empty">아직 관심종목이 없습니다.<br>🔍 조건식 검색 결과나 📈 차트 화면에서 <b>☆ 관심종목 추가</b>를 눌러 저장해 보세요.<br>메모도 종목마다 남길 수 있습니다.</div>';
+    return;
+  }
+  const stocks = codes.map((c) => state.byCode.get(c)).sort((a, b) => (b.marketCap ?? 0) - (a.marketCap ?? 0));
+  box.innerHTML = stocks.map((s) => {
+    const matched = allFormulas().filter((f) => !f.all && evalFormula(s, f));
+    const badges = matched.length
+      ? matched.map((f) => `<span class="badge static ${f.id.startsWith('preset:') ? '' : 'mine'}">${esc(f.name)}</span>`).join('')
+      : '<span class="muted" style="font-weight:600">만족하는 조건식 없음</span>';
+    const memo = (state.favorites[s.code] && state.favorites[s.code].memo) || '';
+    return `<div class="fav-card" data-code="${esc(s.code)}">
+      <div class="fav-top">
+        <div><b class="fav-name">${esc(s.name)}</b> <small class="muted">${esc(s.code)} · ${esc(s.market)}</small></div>
+        <div class="fav-price"><b>${fmtInt(s.close)}원</b> <span class="${chgClass(s.chg1d)}">${fmtPct(s.chg1d)}</span></div>
+      </div>
+      <div class="fav-stats">
+        <span>RSI <b>${fmtFixed(s.rsi14, 1)}</b></span>
+        <span>거래량배수 <b>${fmtFixed(s.volRatio20, 2)}</b></span>
+        <span>52주고점비 <b>${fmtPct(s.pctFrom52wHigh, 1)}</b></span>
+        <span>PER <b>${fmtFixed(s.per, 2)}</b></span>
+        <span>PBR <b>${fmtFixed(s.pbr, 2)}</b></span>
+        <span>시총 <b>${fmtCap(s.marketCap)}</b></span>
+      </div>
+      <div class="fav-badges">${badges}</div>
+      <div class="fav-memo"><input type="text" class="fav-memo-input" data-code="${esc(s.code)}" placeholder="메모 (예: 실적 발표 앞두고 지켜보기)" value="${esc(memo)}" maxlength="120" aria-label="${esc(s.name)} 메모"></div>
+      <div class="fav-actions">
+        <button type="button" class="btn sm" data-action="chart" data-code="${esc(s.code)}">📈 차트 보기</button>
+        <button type="button" class="btn sm danger" data-action="remove" data-code="${esc(s.code)}">관심종목 해제</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   이벤트 연결
+   ════════════════════════════════════════════════════════════════════════════ */
+function bindEvents() {
+  // 탭 · 테마
+  $$('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  $('#themeToggle').addEventListener('click', toggleTheme);
+
+  // 🔍 조건식 검색
+  $('#formulaChips').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-formula-id]');
+    if (b) selectFormula(b.dataset.formulaId);
+  });
+  $('#screenerSearch').addEventListener('input', (e) => { state.screenerQuery = e.target.value; renderScreener(); });
+  $('#screenerSort').addEventListener('change', (e) => { state.screenerSort = e.target.value; savePrefs(); renderScreener(); });
+  $('#screenerTable').addEventListener('click', (e) => {
+    const row = e.target.closest('.stock-row[data-code]');
+    if (row) openChart(row.dataset.code, true);
+  });
+
+  // ⚙️ 조건식 만들기
+  $('#btnNewFormula').addEventListener('click', () => openEditor(null));
+  $('#btnExport').addEventListener('click', exportFormulas);
+  $('#importFile').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { importFormulasText(String(reader.result || '')); };
+    reader.onerror = () => toast('파일을 읽지 못했습니다');
+    reader.readAsText(file, 'utf-8');
+    e.target.value = '';
+  });
+  $('#myFormulas').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-action]');
+    if (!b) return;
+    const f = state.formulas.find((x) => x.id === b.dataset.id);
+    if (!f) return;
+    if (b.dataset.action === 'edit') openEditor(f);
+    else if (b.dataset.action === 'dup') openEditor(f, { asCopy: true });
+    else if (b.dataset.action === 'del') deleteFormulaById(f.id);
+  });
+  $('#presetCards').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-preset-copy]');
+    if (!b) return;
+    const f = PRESETS.find((p) => p.id === b.dataset.presetCopy);
+    if (f) openEditor(f, { asCopy: true });
+  });
+  $('#logicToggle').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-logic]');
+    if (!b) return;
+    state.builderLogic = b.dataset.logic === 'OR' ? 'OR' : 'AND';
+    renderBuilderEditor();
+  });
+  $('#btnAddRule').addEventListener('click', () => {
+    state.builderRules.push({ field: 'chg1d', op: '>=', value: 0 });
+    renderRules();
+    updateBuilderPreview();
+  });
+  $('#ruleList').addEventListener('click', (e) => {
+    const del = e.target.closest('.rule-del');
+    if (!del) return;
+    state.builderRules.splice(Number(del.dataset.idx), 1);
+    renderRules();
+    updateBuilderPreview();
+  });
+  $('#ruleList').addEventListener('change', (e) => {
+    const row = e.target.closest('.rule-row');
+    if (!row) return;
+    const r = state.builderRules[Number(row.dataset.idx)];
+    if (!r) return;
+    if (e.target.classList.contains('rule-field')) {
+      r.field = e.target.value;
+      const f = FIELD_MAP[r.field];
+      if (f && f.type === 'bool') { r.op = '=='; r.value = 1; }
+      else { if (!VALID_OPS.has(r.op) || r.op === '==') r.op = '>='; if (typeof r.value !== 'number' || !isFinite(r.value)) r.value = 0; }
+      renderRules();
+    } else if (e.target.classList.contains('rule-op')) {
+      r.op = e.target.value;
+    } else if (e.target.classList.contains('rule-val')) {
+      r.value = e.target.value === '' ? 0 : Number(e.target.value);
+    }
+    updateBuilderPreview();
+  });
+  $('#ruleList').addEventListener('input', (e) => {
+    if (!e.target.classList.contains('rule-val')) return;
+    const row = e.target.closest('.rule-row');
+    const r = state.builderRules[Number(row.dataset.idx)];
+    if (!r) return;
+    const raw = e.target.value;
+    r.value = raw === '' ? 0 : Number(raw);
+    updateBuilderPreview();
+  });
+  $('#fName').addEventListener('input', (e) => { state.builderName = e.target.value; });
+  $('#fMemo').addEventListener('input', (e) => { state.builderMemo = e.target.value; });
+  $('#btnSaveFormula').addEventListener('click', saveFormula);
+  $('#btnCancelEdit').addEventListener('click', () => openEditor(null, { scroll: false }));
+  $('#btnDeleteEditing').addEventListener('click', () => { if (state.editingId) deleteFormulaById(state.editingId); });
+  $('#previewChips').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-preview-code]');
+    if (b) openChart(b.dataset.previewCode, true);
+  });
+
+  // 📈 차트
+  $('#chartStockSelect').addEventListener('change', (e) => openChart(e.target.value, false));
+  $('#btnFavToggle').addEventListener('click', () => {
+    if (!state.chart.code) return;
+    toggleFavorite(state.chart.code);
+    renderSummary(state.byCode.get(state.chart.code));
+  });
+  $('#summaryCard').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-badge-formula]');
+    if (!b) return;
+    selectFormula(b.dataset.badgeFormula);
+    switchTab('screener');
+  });
+  $('#rangeButtons').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-range]');
+    if (!b) return;
+    state.prefs.chart.range = b.dataset.range;
+    state.chart.hover = null;
+    savePrefs(); renderChartControls(); drawChart();
+  });
+  $('#overlayToggles').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-overlay]');
+    if (!b) return;
+    const k = b.dataset.overlay;
+    state.prefs.chart.overlays[k] = !state.prefs.chart.overlays[k];
+    savePrefs(); renderChartControls(); drawChart();
+  });
+  $('#panelToggles').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-panel]');
+    if (!b) return;
+    const k = b.dataset.panel;
+    state.prefs.chart.panels[k] = !state.prefs.chart.panels[k];
+    savePrefs(); renderChartControls(); drawChart();
+  });
+  const canvas = $('#chartCanvas');
+  canvas.addEventListener('pointerdown', onChartPointer);
+  canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) onChartPointer(e); });
+  canvas.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse' && state.chart.hover) { state.chart.hover = null; drawChart(); }
+  });
+  canvas.addEventListener('pointercancel', () => { if (state.chart.hover) { state.chart.hover = null; drawChart(); } });
+
+  // ⭐ 관심종목
+  $('#favList').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-action]');
+    if (!b) return;
+    const code = b.dataset.code;
+    if (b.dataset.action === 'chart') openChart(code, true);
+    else if (b.dataset.action === 'remove') { toggleFavorite(code); renderFavorites(); if (state.chart.code === code) renderSummary(state.byCode.get(code)); }
+  });
+  $('#favList').addEventListener('change', (e) => {
+    if (!e.target.classList.contains('fav-memo-input')) return;
+    const code = e.target.dataset.code;
+    if (!state.favorites[code]) return;
+    state.favorites[code].memo = e.target.value.slice(0, 120);
+    persistFavorites();
+    toast('메모를 저장했습니다');
+  });
+
+  // 창 크기 변화 → 차트 다시 그리기
+  let rafId = null;
+  const onResize = () => {
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => { if (state.activeTab === 'chart') drawChart(); });
+  };
+  window.addEventListener('resize', onResize);
+  if ('ResizeObserver' in window) new ResizeObserver(onResize).observe($('#chartWrap'));
+  window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
+    if (!state.prefs.theme) { applyTheme(); if (state.activeTab === 'chart') drawChart(); }
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   데이터 불러오기 · 초기화
+   ════════════════════════════════════════════════════════════════════════════ */
+function showDataError(err) {
+  const box = $('#dataError');
+  box.hidden = false;
+  box.innerHTML = `<h3>⚠️ 시세 데이터를 불러오지 못했습니다</h3>
+    <div>같은 폴더의 <b>data/stocks.json</b> 파일을 읽지 못했습니다. 파일이 있는지, 로컬 서버로 열었는지 확인해 주세요.</div>
+    <pre>python3 -m http.server 8000
+→ 브라우저에서 http://localhost:8000 접속</pre>
+    <div class="muted" style="font-size:12px">오류 내용: ${esc(String(err && err.message ? err.message : err))}</div>
+    <div style="margin-top:10px"><button class="btn sm" id="btnRetryLoad">다시 시도</button></div>`;
+  $('#btnRetryLoad').addEventListener('click', () => location.reload());
+  $('#dataStatus').innerHTML = '<span class="full">데이터 없음</span><span class="short">데이터 없음</span>';
+  $('#footerMeta').textContent = '데이터를 불러오지 못했습니다';
+}
+
+function populateStockSelect() {
+  const sel = $('#chartStockSelect');
+  const groups = [['KOSPI', 'KOSPI'], ['KOSDAQ', 'KOSDAQ']];
+  sel.innerHTML = groups.map(([m, label]) => {
+    const list = state.data.stocks.filter((s) => s.market === m);
+    return `<optgroup label="${label} (${list.length})">` + list.map((s) => `<option value="${esc(s.code)}">${esc(s.name)} (${esc(s.code)})</option>`).join('') + '</optgroup>';
+  }).join('');
+}
+
+function renderMeta() {
+  const m = state.data.meta;
+  const updated = new Date(m.updatedAt);
+  const pad = (n) => String(n).padStart(2, '0');
+  const updatedTxt = isNaN(updated.getTime()) ? m.updatedAt : `${updated.getFullYear()}-${pad(updated.getMonth() + 1)}-${pad(updated.getDate())} ${pad(updated.getHours())}:${pad(updated.getMinutes())}`;
+  $('#dataStatus').innerHTML = `<span class="full">기준일 ${esc(m.marketDate)} · ${m.count}종목 · EOD</span><span class="short">${esc(String(m.marketDate).slice(5))} · ${m.count}종목</span>`;
+  $('#footerMeta').textContent = `기준일 ${m.marketDate} 종가 · ${m.count}종목 · ${m.bars}거래일 시세 · 수집 시각 ${updatedTxt} (KST) · 출처: ${m.source}`;
+}
+
+async function init() {
+  loadStored();
+  applyTheme();
+  bindEvents();
+  $('#screenerSort').value = state.screenerSort;
+
+  let data;
+  try {
+    const res = await fetch('./data/stocks.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + res.statusText);
+    data = await res.json();
+    if (!data || !Array.isArray(data.stocks) || !Array.isArray(data.dates) || !data.meta) throw new Error('데이터 형식이 올바르지 않습니다');
+  } catch (err) {
+    showDataError(err);
+    return;
+  }
+  state.data = data;
+  state.byCode = new Map(data.stocks.map((s) => [s.code, s]));
+
+  // 저장된 조건식이 모두 사라졌으면 기본 조건식으로
+  if (!allFormulas().some((f) => f.id === state.selectedFormulaId)) {
+    state.selectedFormulaId = 'preset:maAligned';
+    savePrefs();
+  }
+
+  populateStockSelect();
+  renderMeta();
+  renderScreener();
+  renderPresetCards();
+  renderMyFormulas();
+  renderBuilderEditor();
+  renderFavorites();
+  switchTab('screener');
+
+  // 서비스 워커 등록 (https 또는 localhost 에서만)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    const registerSW = () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); };
+    if (document.readyState === 'complete') registerSW();
+    else window.addEventListener('load', registerSW);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
