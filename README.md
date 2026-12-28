@@ -1,5 +1,8 @@
 # 한국 주식 조건검색기 — 조건식·차트 분석 (MIT)
 
+**바로 열기:** https://mr2410-kod.github.io/kr-stock-screener/  
+저장소: https://github.com/mr2410-kod/kr-stock-screener
+
 내 손으로 조건식을 만들고 바로 돌려 보는 **무료 한국 주식 조건검색기 + 차트 분석 웹앱(PWA)**입니다.
 설치할 프로그램도, 로그인도, API 키도, 유료 구독도 없습니다. 휴대폰(안드로이드 크롬)과 PC 브라우저에서
 같은 파일 하나(`index.html`)로 동작하며, GitHub에 올리면 매 평일 장 마감 후 자동으로 시세 데이터가 갱신됩니다.
@@ -120,7 +123,7 @@ kr-stock-screener/
 2. **Settings → Pages → Build and deployment**: Source `Deploy from a branch`, Branch `main` / `/ (root)` → 저장하면 `https://<계정>.github.io/<저장소>/` 에서 바로 열립니다. (`.nojekyll` 포함)
 3. **Settings → Actions → General → Workflow permissions**: *Read and write permissions* 가 되어 있어야 봇 커밋을 푸시할 수 있습니다. (워크플로에 `permissions: contents: write` 를 선언해 두었습니다.)
 
-> 이 저장소는 **아직 GitHub에 올리지 않은 로컬 시안**입니다. 검토 후 올리면 위 설정만 하면 자동 갱신이 시작됩니다.
+> 이 저장소는 공개되어 있고 GitHub Pages로 **https://mr2410-kod.github.io/kr-stock-screener/** 에서 열립니다. 자동 갱신 워크플로는 `.github/workflows/update.yml`에 있습니다.
 
 ---
 
