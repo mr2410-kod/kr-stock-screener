@@ -607,6 +607,7 @@ const FIELDS = [
   { key: 'closeVsMa20',    label: '종가 vs MA20 (괴리율)',         unit: '%',    group: '이동평균선' },
   { key: 'closeVsMa60',    label: '종가 vs MA60 (괴리율)',         unit: '%',    group: '이동평균선' },
   { key: 'closeVsMa120',   label: '종가 vs MA120 (괴리율)',        unit: '%',    group: '이동평균선' },
+  { key: 'closeVsMa240',   label: '종가 vs MA240 (괴리율)',        unit: '%',    group: '이동평균선' },
   { key: 'pctFrom52wHigh', label: '52주 고점 대비',                unit: '%',    group: '가격 위치' },
   { key: 'pctFrom52wLow',  label: '52주 저점 대비',                unit: '%',    group: '가격 위치' },
   { key: 'close',          label: '종가',                         unit: '원',   group: '가격 위치' },
@@ -621,6 +622,9 @@ const FIELDS = [
   { key: 'goldenCross',    label: '골든크로스 (MA5↑MA20, 당일)',    type: 'bool', group: '신호' },
   { key: 'aboveMa20',      label: '종가 > MA20',                  type: 'bool', group: '신호' },
   { key: 'aboveMa60',      label: '종가 > MA60',                  type: 'bool', group: '신호' },
+  { key: 'aboveMa240',     label: '종가 > MA240 (240일선 위)',     type: 'bool', group: '신호' },
+  { key: 'breakMa240',     label: '240일선 돌파 (당일)',           type: 'bool', group: '신호' },
+  { key: 'breakMa240_5d',  label: '240일선 돌파 (최근 5일 내)',    type: 'bool', group: '신호' },
 ];
 const FIELD_MAP = Object.fromEntries(FIELDS.map((f) => [f.key, f]));
 const VALID_OPS = new Set(['>=', '<=', '>', '<', '==']);
@@ -645,6 +649,8 @@ const PRESETS = [
       { field: 'dividendYield', op: '>=', value: 2 },
       { field: 'foreignRate', op: '>=', value: 15 },
     ] },
+  { id: 'preset:break240', name: '240일선 돌파 (당일)', memo: '전일 종가 < 전일 240일선, 오늘 종가 ≥ 오늘 240일선 돌파 종목', logic: 'AND',
+    rules: [{ field: 'breakMa240', op: '==', value: 1 }] },
   { id: 'preset:all',      name: '전체 종목', memo: '조건 없이 전체 종목을 봅니다', all: true, logic: 'AND', rules: [] },
 ];
 
@@ -1021,6 +1027,10 @@ function parseQuickRules(raw) {
     ['goldenCross', ['골든크로스', 'goldencross']],
     ['aboveMa20', ['종가>ma20', '종가ma20위', '20일선위', 'abovema20']],
     ['aboveMa60', ['종가>ma60', '종가ma60위', '60일선위', 'abovema60']],
+    ['aboveMa240', ['종가>ma240', '종가ma240위', '240일선위', 'abovema240']],
+    ['breakMa240_5d', ['240일선돌파5일', '240돌파5일', '5일내240돌파', 'breakma240_5d']],
+    ['breakMa240', ['240일선돌파', '240돌파', 'ma240돌파', 'breakma240']],
+    ['closeVsMa240', ['ma240괴리율', '240일선괴리율', '240괴리율', 'closevsma240']],
     ['volRatio20', ['거래량배수', '거래량비율', '거래량', 'volratio20', 'volratio']],
     ['chg20d', ['20일등락률', '20일등락', 'chg20d', 'chg20']],
     ['chg5d', ['5일등락률', '5일등락', 'chg5d', 'chg5']],
@@ -1957,6 +1967,43 @@ function renderMeta() {
   $('#footerMeta').textContent = `기준일 ${m.marketDate} 종가 · ${m.count}종목 · ${m.bars}거래일 시세 · 수집 시각 ${updatedTxt} (KST) · 출처: ${m.source}`;
 }
 
+function enrichDerived(stocks) {
+  const sma = (arr, end, n) => {
+    if (end + 1 < n) return null;
+    let sum = 0;
+    for (let j = end - n + 1; j <= end; j++) {
+      const v = arr[j];
+      if (v == null || !isFinite(v)) return null;
+      sum += v;
+    }
+    return sum / n;
+  };
+  for (const s of stocks) {
+    const closes = s.series && s.series.c;
+    if (!Array.isArray(closes) || closes.length < 241) {
+      s.ma240 = null; s.closeVsMa240 = null; s.aboveMa240 = false;
+      s.breakMa240 = false; s.breakMa240_5d = false;
+      continue;
+    }
+    const i = closes.length - 1;
+    const m240 = sma(closes, i, 240);
+    const pm240 = sma(closes, i - 1, 240);
+    const c = closes[i], pc = closes[i - 1];
+    s.ma240 = m240 != null ? Math.round(m240) : null;
+    s.closeVsMa240 = (m240 && c != null) ? Number(((c / m240 - 1) * 100).toFixed(2)) : null;
+    s.aboveMa240 = (m240 != null && c != null) ? c > m240 : false;
+    s.breakMa240 = (m240 != null && pm240 != null && c != null && pc != null) ? (pc < pm240 && c >= m240) : false;
+    let b5 = false;
+    for (let k = i; k > Math.max(i - 5, 239); k--) {
+      const mk = sma(closes, k, 240), pmk = sma(closes, k - 1, 240);
+      if (mk != null && pmk != null && closes[k] != null && closes[k - 1] != null && closes[k - 1] < pmk && closes[k] >= mk) {
+        b5 = true; break;
+      }
+    }
+    s.breakMa240_5d = b5;
+  }
+}
+
 async function init() {
   loadStored();
   applyTheme();
@@ -1973,6 +2020,7 @@ async function init() {
     showDataError(err);
     return;
   }
+  enrichDerived(data.stocks);
   state.data = data;
   state.byCode = new Map(data.stocks.map((s) => [s.code, s]));
 
