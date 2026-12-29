@@ -288,6 +288,11 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 .badge.static{ cursor:default; }
 
 .chart-toolbar{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; }
+.zoom-group{ margin-left:auto; display:inline-flex; align-items:center; gap:2px; padding:2px; border:1px solid var(--border); border-radius:999px; background:var(--input-bg); }
+.zoom-group button{ width:30px; height:30px; border:none; border-radius:50%; background:var(--chip); color:var(--text); font-size:17px; font-weight:700; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+.zoom-group button:hover{ color:var(--accent-strong); background:var(--accent-soft); }
+.zoom-group button:disabled{ opacity:.35; cursor:default; }
+.zoom-group #zoomLabel{ min-width:42px; text-align:center; font-size:12px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; }
 .seg{ display:inline-flex; background:var(--chip); border-radius:10px; padding:3px; gap:2px; }
 .seg button{ border:none; background:transparent; padding:5px 10px; border-radius:8px; font:inherit; font-size:12.5px; font-weight:700; color:var(--muted); cursor:pointer; white-space:nowrap; }
 .seg button.active{ background:var(--panel); color:var(--text); box-shadow:0 1px 2px rgba(0,0,0,.15); }
@@ -652,6 +657,11 @@ input::placeholder{ color:var(--muted); opacity:.75; }
         <div class="seg" id="rangeButtons" role="group" aria-label="기간"></div>
         <div class="chips" id="overlayToggles" role="group" aria-label="가격 차트 보조지표"></div>
         <div class="chips" id="panelToggles" role="group" aria-label="하단 보조지표"></div>
+        <div class="zoom-group" id="chartZoom" role="group" aria-label="차트 확대·축소">
+          <button type="button" data-zoom="out" aria-label="축소" title="축소">−</button>
+          <span id="zoomLabel">1배</span>
+          <button type="button" data-zoom="in" aria-label="확대" title="확대">+</button>
+        </div>
       </div>
       <div class="chart-wrap" id="chartWrap">
         <canvas id="chartCanvas" aria-label="캔들 차트"></canvas>
@@ -665,6 +675,7 @@ input::placeholder{ color:var(--muted); opacity:.75; }
   <section id="tab-favorites" class="tab-panel">
     <div class="panel">
       <div class="panel-title">⭐ 관심종목 <span class="hint" id="favCount"></span></div>
+      <input id="favSearch" class="gl-input" type="search" placeholder="관심종목 검색 (종목명·코드·메모)" autocomplete="off" aria-label="관심종목 검색">
       <div class="fav-list" id="favList"></div>
     </div>
   </section>
@@ -802,6 +813,8 @@ const PALETTE = {
 };
 const currentPalette = () => PALETTE[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
 const RANGE_BARS = { '1M': 22, '3M': 65, '6M': 125, '1Y': 250, '3Y': 750 };
+const ZOOM_LEVELS = [0.5, 0.75, 1, 1.5, 2, 3, 4, 6];
+const zoomIdx = (z) => { let bi = 2, bd = Infinity; ZOOM_LEVELS.forEach((v, i) => { const d = Math.abs(v - (Number(z) || 1)); if (d < bd) { bd = d; bi = i; } }); return bi; };
 
 /* ──────────────── 앱 상태 ──────────────── */
 const state = {
@@ -814,10 +827,11 @@ const state = {
     theme: null,
     selectedFormula: 'preset:maAligned',
     sort: 'marketCap_desc',
-    chart: { range: '6M', overlays: { ma5: true, ma20: true, ma60: true, ma120: false, ma240: false, bb: false }, panels: { rsi: true, macd: true } },
+    chart: { range: '6M', zoom: 1, overlays: { ma5: true, ma20: true, ma60: true, ma120: false, ma240: false, bb: false }, panels: { rsi: true, macd: true } },
   },
   selectedFormulaId: 'preset:maAligned',
   glossaryQuery: '',
+  favQuery: '',
   screenerQuery: '',
   screenerSort: 'marketCap_desc',
   // 조건식 편집기
@@ -1510,6 +1524,11 @@ function renderChartControls() {
   const pns = [['rsi', 'RSI 14', pal.rsi], ['macd', 'MACD', pal.macd]];
   $('#panelToggles').innerHTML = pns.map(([k, l, col]) =>
     `<button type="button" class="chip small toggle ${c.panels[k] ? '' : 'off'}" data-panel="${k}"><span class="dot" style="background:${col}"></span>${l}</button>`).join('');
+  const zi = zoomIdx(c.zoom), z = ZOOM_LEVELS[zi];
+  $('#zoomLabel').textContent = `${z}배`;
+  const zOut = $('#chartZoom [data-zoom="out"]'), zIn = $('#chartZoom [data-zoom="in"]');
+  if (zOut) zOut.disabled = zi <= 0;
+  if (zIn) zIn.disabled = zi >= ZOOM_LEVELS.length - 1;
 }
 
 function openChart(code, goTab = true) {
@@ -1553,7 +1572,9 @@ function drawChart() {
   let last = S.c.length - 1;
   while (last >= 0 && S.c[last] == null) last--;
   if (last < 0) return;
-  const bars = RANGE_BARS[state.prefs.chart.range] || 125;
+  const baseBars = RANGE_BARS[state.prefs.chart.range] || 125;
+  const zoom = ZOOM_LEVELS[zoomIdx(state.prefs.chart.zoom)];
+  const bars = Math.max(10, Math.min(last + 1, Math.round(baseBars / zoom)));
   const from = Math.max(0, last - bars + 1), to = last, count = to - from + 1;
   const ov = state.prefs.chart.overlays, pn = state.prefs.chart.panels;
 
@@ -1869,7 +1890,16 @@ function renderFavorites() {
     box.innerHTML = '<div class="empty">아직 관심종목이 없습니다.<br>🔍 조건식 검색 결과나 📈 차트 화면에서 <b>☆ 관심종목 추가</b>를 눌러 저장해 보세요.<br>메모도 종목마다 남길 수 있습니다.</div>';
     return;
   }
-  const stocks = codes.map((c) => state.byCode.get(c)).sort((a, b) => (b.marketCap ?? 0) - (a.marketCap ?? 0));
+  const allStocks = codes.map((c) => state.byCode.get(c)).sort((a, b) => (b.marketCap ?? 0) - (a.marketCap ?? 0));
+  const q = (state.favQuery || '').trim().toLowerCase();
+  const stocks = q ? allStocks.filter((s) => {
+    const memo = (state.favorites[s.code] && state.favorites[s.code].memo) || '';
+    return s.name.toLowerCase().includes(q) || s.code.includes(q) || memo.toLowerCase().includes(q);
+  }) : allStocks;
+  if (q && !stocks.length) {
+    box.innerHTML = `<div class="empty">‘${esc(state.favQuery.trim())}’에 맞는 관심종목이 없습니다.</div>`;
+    return;
+  }
   box.innerHTML = stocks.map((s) => {
     const matched = allFormulas().filter((f) => !f.all && evalFormula(s, f));
     const badges = matched.length
@@ -2087,6 +2117,7 @@ function bindEvents() {
     if (b) selectFormula(b.dataset.formulaId);
   });
   $('#screenerSearch').addEventListener('input', (e) => { state.screenerQuery = e.target.value; renderScreener(); });
+  $('#favSearch').addEventListener('input', (e) => { state.favQuery = e.target.value; renderFavorites(); });
   $('#screenerSort').addEventListener('change', (e) => { state.screenerSort = e.target.value; savePrefs(); renderScreener(); });
   $('#screenerTable').addEventListener('click', (e) => {
     const row = e.target.closest('.stock-row[data-code]');
@@ -2211,6 +2242,15 @@ function bindEvents() {
     if (!b) return;
     const k = b.dataset.panel;
     state.prefs.chart.panels[k] = !state.prefs.chart.panels[k];
+    savePrefs(); renderChartControls(); drawChart();
+  });
+  $('#chartZoom').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-zoom]');
+    if (!b) return;
+    const i = zoomIdx(state.prefs.chart.zoom) + (b.dataset.zoom === 'in' ? 1 : -1);
+    if (i < 0 || i >= ZOOM_LEVELS.length) return;
+    state.prefs.chart.zoom = ZOOM_LEVELS[i];
+    state.chart.hover = null;
     savePrefs(); renderChartControls(); drawChart();
   });
   const canvas = $('#chartCanvas');
