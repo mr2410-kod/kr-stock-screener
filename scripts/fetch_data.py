@@ -611,7 +611,7 @@ def main() -> int:
             "per/pbr/eps/bps/dividendYield/foreignRate": "네이버 금융 제공값(없으면 null)",
             "marketCap": "시가총액 (억원)",
         },
-        "disclaimer": "투자 권유 아님 · 조회 전용(주문 기능 없음) · 일봉(EOD) 기준, 실시간 아님",
+        "disclaimer": "투자 권유 아님 · 조회 전용(주문 기능 없음) · 일봉 기준 — 평일 장중 약 30분 간격 준실시간 갱신, 마감 후 확정(초·분 단위 실시간 아님)",
         "dataQuality": {
             "requested": len(universe),
             "succeeded": len(stocks),

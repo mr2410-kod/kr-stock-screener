@@ -1,8 +1,12 @@
-name: 시세 데이터 자동 갱신 (Update market data)
+name: 시세·시장현황 자동 갱신 (Update market data)
 
 on:
   schedule:
-    # 평일 20:30 KST (11:30 UTC) — KRX 정규장(15:30 마감)과 시간외 거래가 끝난 뒤
+    # 평일 장중 약 30분 간격 (UTC 00:00~06:30 = KST 09:00~15:30) — 준실시간 갱신
+    - cron: '0,30 0-6 * * 1-5'
+    # 평일 16:00 KST (07:00 UTC) — 정규장(15:30 마감) 직후 당일 종가 반영
+    - cron: '0 7 * * 1-5'
+    # 평일 20:30 KST (11:30 UTC) — 시간외 거래까지 끝난 뒤 최종 확정 갱신
     - cron: '30 11 * * 1-5'
   workflow_dispatch: {}
 
@@ -29,14 +33,17 @@ jobs:
       - name: 일봉·지표 수집 (data/stocks.json)
         run: python3 scripts/fetch_data.py --out data/stocks.json
 
+      - name: 시장 현황 수집 (data/market.json — 지수·테마·뉴스)
+        run: python3 scripts/fetch_market.py --out data/market.json
+
       - name: 변경되었을 때만 커밋
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/stocks.json
+          git add data/stocks.json data/market.json
           if git diff --cached --quiet; then
             echo "변경된 데이터가 없어 커밋을 건너뜁니다."
           else
-            git commit -m "data: 일봉·지표 자동 갱신 ($(TZ=Asia/Seoul date +%Y-%m-%d))"
+            git commit -m "data: 시세·시장현황 자동 갱신 ($(TZ=Asia/Seoul date +%Y-%m-%d\ %H:%M) KST)"
             git push
           fi

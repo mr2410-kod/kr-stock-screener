@@ -5,10 +5,10 @@
 
 내 손으로 조건식을 만들고 바로 돌려 보는 **무료 한국 주식 조건검색기 + 차트 분석 웹앱(PWA)**입니다.
 설치할 프로그램도, 로그인도, API 키도, 유료 구독도 없습니다. 휴대폰(안드로이드 크롬)과 PC 브라우저에서
-같은 파일 하나(`index.html`)로 동작하며, GitHub에 올리면 매 평일 장 마감 후 자동으로 시세 데이터가 갱신됩니다.
+같은 파일 하나(`index.html`)로 동작하며, GitHub에 올리면 평일 장중에는 **약 30분 간격의 준실시간**으로, 마감 후에는 **20:30 KST에 최종 확정**으로 시세·지수·테마·뉴스가 자동 갱신됩니다.
 
-> ⚠️ **투자 권유 아님 · 조회 전용(주문 기능 없음) · 일봉(EOD) 기준이라 실시간 시세가 아닙니다.**
-> 이 도구는 조건에 맞는 종목을 걸러 주고 차트·지표를 보여 주는 **정보 조회 도구**입니다.
+> ⚠️ **투자 권유 아님 · 조회 전용(주문 기능 없음) · 준실시간(초·분 단위 실시간 아님) 데이터입니다.**
+> 이 도구는 조건에 맞는 종목을 걸러 주고 차트·지표·시장 현황을 보여 주는 **정보 조회 도구**입니다.
 > 매매·자동매매·증권사 주문 연동은 의도적으로 넣지 않았습니다. 투자 판단과 책임은 투자자 본인에게 있습니다.
 
 ---
@@ -17,6 +17,7 @@
 
 | 탭 | 하는 일 |
 |---|---|
+| 🏠 **시장 현황** (첫 화면) | **국내 종합지수** KOSPI·KOSDAQ(현재가·전일대비·등락률·장중/장 마감·기준시각·60거래일 스파크라인), **미국 종가 지수** S&P 500·나스닥 종합·다우존스·필라델피아 반도체 SOX(종가·전일대비·등락률·거래일·60거래일 스파크라인), **테마별 지수(등락률)** (네이버 금융 테마 분류 전체, 상승 상위 12 / 하락 상위 8 / 전체 / 테마명 검색, 상승·보합·하락 종목 수, 대표 종목, 막대 게이지), **📰 주요 증시 뉴스** 국내·미국 각 8건(제목 클릭 시 원문 새 탭). |
 | 🔍 **조건식 검색** | 기본 조건식 4종 + 내가 저장한 조건식을 칩으로 골라 바로 검색. 일치 종목 수, 종목명·시장·종가·등락률·거래량배수·RSI·52주 고점비·PER·PBR·시가총액 표. 종목명/코드 검색, 10가지 정렬, 종목을 누르면 바로 차트로 이동. |
 | ⚙️ **조건식 만들기** | 조건 항목(21종) · 연산자(≥ ≤ > <) · 값으로 규칙을 쌓고 **AND(모두 만족) / OR(하나라도 만족)** 를 고르는 시각적 편집기. 저장 전 **실시간 미리보기**(현재 일치 종목 수 + 종목 칩). 이름·메모 저장, **편집·복제·삭제**, **JSON 내보내기/가져오기**로 휴대폰↔PC 이동. |
 | 📈 **차트 분석** | 캔들스틱 + 거래량 + 보조지표를 직접 그리는 캔버스 차트(외부 라이브러리·CDN 없음). 기간(1개월/3개월/6개월/1년), 보조지표 토글(MA5·MA20·MA60·MA120·볼린저밴드, RSI 14, MACD), 기간 선택, **마우스 호버·터치 탭 십자선 툴팁**(날짜·시가·고가·저가·종가·등락률·거래량·지표값). 종목 요약 카드와 **현재 걸린 조건식 배지**(누르면 그 조건식 검색으로 이동). |
@@ -35,6 +36,12 @@
 | 일봉 OHLCV (약 380거래일) | 네이버 금융 `api.finance.naver.com/siseJson.naver` | 날짜·시가·고가·저가·종가·거래량 |
 | 시가총액 순위(유니버스) | 네이버 금융 `m.stock.naver.com/api/stocks/marketValue/{KOSPI,KOSDAQ}` | 시가총액 상위 보통주 |
 | PER · PBR · EPS · BPS · 배당수익률 · 외인소진율 | 네이버 금융 `m.stock.naver.com/api/stock/{코드}/integration` | 없으면 `null` (숫자를 지어내지 않음) |
+| 국내 종합지수 KOSPI·KOSDAQ 현재가 | 네이버 금융 `polling.finance.naver.com/api/realtime/domestic/index/{KOSPI,KOSDAQ}` | 전일대비·등락률·시고저·장 상태·기준시각 |
+| 국내 지수 일별 종가(스파크라인) | 네이버 금융 `api.finance.naver.com/siseJson.naver?symbol=KOSPI` | 최근 60거래일 |
+| 미국 종가 지수 S&P 500·나스닥·다우·SOX | 네이버 금융 `polling.finance.naver.com/api/realtime/worldstock/index/{.INX,.IXIC,.DJI,.SOX}` | 종가·전일대비·등락률·미국 거래일 |
+| 해외지수 일별 종가(스파크라인) | 네이버 금융 `api.stock.naver.com/index/{코드}/price` | 최근 60거래일 |
+| 테마별 등락률·상승/보합/하락 수·대표 종목 | 네이버 금융 `m.stock.naver.com/api/stocks/theme` · `/theme/{번호}` | 테마 전일대비 평균 등락률(%) — 공식 '테마 지수' 수치 아님 |
+| 주요 증시 뉴스(국내·미국 각 8건) | Google News RSS (한국어) `news.google.com/rss/search` | 제목·출처·발행시각·원문 링크 |
 
 - **유니버스(기본)**: KOSPI 시가총액 상위 70 + KOSDAQ 시가총액 상위 40 **보통주** = **110종목** (우선주 제외, 조건식 대표 20종목은 항상 포함).
 - **보관 기간**: 최근 **380거래일**(2025-06-11 ~ 2026-12-28, 약 1년 6개월). 1년 차트(250봉)에서도 MA120이 처음부터 그려지도록 250+120봉보다 조금 더 보관합니다.
@@ -72,15 +79,19 @@
 # 1) 시세 데이터 받기 (data/stocks.json 생성 · 약 40초)
 python3 scripts/fetch_data.py
 
-# 2) 로컬 서버로 열기 (fetch() 때문에 file:// 직접 열기는 동작하지 않습니다)
+# 2) 시장 현황 받기 (data/market.json 생성 · 지수·테마·뉴스 · 약 60초)
+python3 scripts/fetch_market.py
+
+# 3) 로컬 서버로 열기 (fetch() 때문에 file:// 직접 열기는 동작하지 않습니다)
 python3 -m http.server 8000
 # 브라우저에서 http://localhost:8000 접속
 ```
 
 - 데이터 없이 `index.html`만 열면 "시세 데이터를 불러오지 못했습니다" 안내와 함께 해결 방법이 표시됩니다.
-- 다시 받을 때: `python3 scripts/fetch_data.py` (기본값: KOSPI 70 + KOSDAQ 40, 380거래일, 동시 4요청).
-- 옵션 예시: `--top-kospi 100 --top-kosdaq 60 --bars 380 --out data/stocks.json`
+- 다시 받을 때: `python3 scripts/fetch_data.py` (기본값: KOSPI 70 + KOSDAQ 40, 380거래일, 동시 4요청), `python3 scripts/fetch_market.py`.
+- 옵션 예시: `--top-kospi 100 --top-kosdaq 60 --bars 380 --out data/stocks.json`, `--no-theme-detail`(테마 대표 종목 생략) `--no-news`(뉴스 생략)
 - 유니버스를 넓히려면 `--top-kospi`, `--top-kosdaq` 숫자만 올리면 됩니다. (전 종목 약 2,700개로 넓히면 JSON이 수십 MB가 되므로 필요할 때만.)
+- `data/market.json`이 없어도 앱은 그대로 뜨고(시장 현황에만 안내 카드), 나머지 4개 탭은 정상 동작합니다.
 
 ### 파일 구성
 
@@ -90,9 +101,11 @@ kr-stock-screener/
 ├── manifest.webmanifest        # PWA 매니페스트
 ├── sw.js                       # 서비스 워커 (앱 껍데기 캐시 · 시세는 네트워크 우선)
 ├── icon.svg · icon-192.png · icon-512.png
-├── data/stocks.json            # 일봉·지표·밸류에이션 (스크립트가 생성)
-├── scripts/fetch_data.py       # 데이터 수집·지표 계산 (표준 라이브러리만)
-├── .github/workflows/update.yml# 평일 장 마감 후 자동 갱신 + 커밋
+├── data/stocks.json            # 일봉·지표·밸류에이션 (fetch_data.py 가 생성)
+├── data/market.json            # 지수·테마·뉴스 시장 현황 (fetch_market.py 가 생성)
+├── scripts/fetch_data.py       # 종목 데이터 수집·지표 계산 (표준 라이브러리만)
+├── scripts/fetch_market.py     # 시장 현황(지수·테마·뉴스) 수집 (표준 라이브러리만)
+├── .github/workflows/update.yml# 평일 장중 30분 간격 + 16:00 + 20:30 자동 갱신 + 커밋
 ├── requirements.txt            # 외부 패키지 없음 안내
 ├── LICENSE                     # MIT
 └── README.md
@@ -110,12 +123,16 @@ kr-stock-screener/
 
 ## 🔄 GitHub Actions 자동 갱신
 
-`.github/workflows/update.yml` 이 아래 일정으로 돕니다.
+`.github/workflows/update.yml` 이 아래 일정으로 돕니다. (준실시간 · 평일 장중 약 30분 간격 자동 갱신)
 
-- **평일 20:30 KST** (`cron: '30 11 * * 1-5'`, UTC 기준) — KRX 정규장(15:30 마감)과 시간외 거래가 끝난 뒤
-- **수동 실행**: 저장소 → Actions → *시세 데이터 자동 갱신* → **Run workflow** (`workflow_dispatch`)
+- **평일 장중 약 30분 간격** (`cron: '0,30 0-6 * * 1-5'` = UTC 00:00~06:30 = **KST 09:00~15:30**) — 지수·테마·뉴스와 종목 시세를 함께 갱신
+- **평일 16:00 KST** (`cron: '0 7 * * 1-5'`) — 정규장(15:30 마감) 직후 당일 종가 반영
+- **평일 20:30 KST** (`cron: '30 11 * * 1-5'`) — 시간외 거래까지 끝난 뒤 최종 확정 갱신
+- **수동 실행**: 저장소 → Actions → *시세·시장현황 자동 갱신* → **Run workflow** (`workflow_dispatch`)
 
-동작: 저장소 checkout → Python 3.12 → `python3 scripts/fetch_data.py --out data/stocks.json` → `data/stocks.json`이 바뀌었을 때만 `github-actions[bot]` 이름으로 커밋·푸시.
+동작: 저장소 checkout → Python 3.12 → `python3 scripts/fetch_data.py --out data/stocks.json` → `python3 scripts/fetch_market.py --out data/market.json` → `data/stocks.json`·`data/market.json` 중 **바뀐 것이 있을 때만** `github-actions[bot]` 이름으로 커밋·푸시.
+
+> GitHub Actions 의 예약 실행은 서버 부하에 따라 몇 분~수십 분 늦게 돌 수 있습니다. 화면 상단 상태칩과 푸터에 표시되는 **실제 수집 시각(`meta.updatedAt`)** 이 기준입니다.
 
 ### 처음 올릴 때 한 번만 하면 되는 설정
 
@@ -176,13 +193,41 @@ kr-stock-screener/
 
 ---
 
+## 🗂️ `data/market.json` 형식 (요약)
+
+```jsonc
+{
+  "meta": { "updatedAt": "2026-12-29T10:25:18+09:00", "cadence": "준실시간 · 평일 장중 약 30분 간격 …", "errors": [], "warnings": [] },
+  "indices": {
+    "kr": { "asOf": "…", "items": [ { "code": "KOSPI", "name": "코스피", "value": 5207.30, "change": 68.21, "changePct": 1.33,
+             "open": …, "high": …, "low": …, "marketStatus": "OPEN", "marketStatusText": "장중", "asOf": "…",
+             "spark": { "dates": [/* 60 */], "closes": [/* 60 */] } } ] },
+    "us": { "tradeDate": "2026-12-28", "items": [ { "code": ".INX", "name": "S&P 500", "value": 7418.97, "change": -11.96,
+             "changePct": -0.16, "tradeDate": "2026-12-28", "marketStatus": "CLOSE", "spark": { … } } ] }
+  },
+  "themes": { "basis": "네이버 금융 테마 분류의 테마별 전일대비 평균 등락률(%) …", "total": 258, "rising": 176, "falling": 82, "flat": 0,
+    "items": [ { "no": 584, "name": "스페이스X(SpaceX)", "changePct": 4.47, "rise": 13, "fall": 1, "steady": 0, "total": 14,
+                 "leaders": [ { "code": "373220", "name": "LG에너지솔루션", "changePct": 1.32 }, … ] } ] },
+  "news": { "updatedAt": "…",
+    "kr": [ { "title": "…", "source": "연합뉴스", "publishedAt": "2026-12-29T10:06:57+09:00", "link": "https://news.google.com/rss/articles/…" } ],
+    "us": [ … ] }
+}
+```
+
+- 한 섹션 수집이 실패하면 그 섹션만 직전 파일의 값을 유지(없으면 `null`/빈 목록)하고, 원인을 `meta.errors` 에 적습니다. 값을 지어내지 않습니다.
+- 테마 `changePct` 는 공식 '테마 지수'가 아니라 네이버 금융 테마 분류의 **전일대비 평균 등락률(%)** 이며 화면에도 그렇게 표기합니다.
+- 뉴스는 Google News RSS 검색 결과(최신순, 같은 제목 중복 제거)이고 링크는 `https://` 만 저장합니다.
+
 ## 🧭 알려진 한계 (솔직한 범위)
 
-- **일봉(EOD)만** 다룹니다. 장중 실시간 시세·분봉은 없습니다. 갱신은 평일 하루 한 번(20:30 KST)입니다.
+- **초·분 단위 실시간 시세·분봉은 없습니다.** GitHub Actions 예약 실행으로 평일 장중 약 30분 간격 + 16:00 + 20:30 KST 에 갱신되는 **준실시간**이며, 실행이 서버 부하로 늦어질 수 있습니다. 실제 수집 시각은 화면 상단 상태칩·푸터의 `meta.updatedAt` 입니다.
+- 지수 스파크라인은 **일별 종가 60거래일**이며 당일 값은 장중에는 현재 지수입니다. 미국 지수는 미국 동부시간 기준 **직전 거래일 종가**입니다(한국 시간 새벽 마감 → 다음 날 아침 화면에 반영).
+- **테마별 '지수'는 공식 지수 수치가 아닙니다.** 네이버 금융 테마 분류의 테마별 전일대비 평균 등락률(%)과 상승/보합/하락 종목 수, 시가총액 상위 대표 종목 3개를 보여 줍니다.
+- 뉴스 제목·출처·시각은 Google News RSS 가 준 값이며, 링크는 Google News 경유 주소(`news.google.com/rss/articles/…`)입니다. 기사 본문 요약은 넣지 않았습니다.
 - **MVP 유니버스 110종목**입니다. 전 상장사(약 2,700개)가 아니라 시가총액 상위 위주라서, 중소형주는 아직 검색 대상이 아닙니다. 스크립트 옵션으로 바로 넓힐 수 있습니다.
 - **52주 고저는 최근 250거래일**의 일봉 고가/저가로 계산합니다. 네이버 화면의 "52주 최고/최저"는 달력 52주 기준이라 소수 종목에서 몇 % 다를 수 있습니다.
 - PER·PBR·배당수익률·외인소진율은 네이버 제공값을 그대로 쓰며, 적자·무배당 등은 `null`입니다. EPS·BPS 미제공 종목도 `null`입니다.
-- 수급(외국인·기관 순매수), 공매도, 재무제표 원문(DART), 뉴스·공시, 백테스트·수익률 검증 기능은 **없습니다**.
+- 수급(외국인·기관 순매수), 공매도, 재무제표 원문(DART), 공시, 백테스트·수익률 검증 기능은 **없습니다**. (뉴스 헤드라인은 시장 현황 탭에 있습니다.)
 - 조건식·관심종목은 **그 브라우저에만** 저장됩니다(계정 동기화 없음). 기기 간에는 JSON 내보내기/가져오기로 옮깁니다.
 - 데이터는 공개 엔드포인트를 개인 조회 용도로 부릅니다. 상업적으로 재배포하거나 대량으로 긁는 용도로 쓰지 마세요. 약관과 제공 형식은 예고 없이 바뀔 수 있으며, 그때는 `scripts/fetch_data.py` 의 주소·파서를 고치면 됩니다.
 
@@ -194,6 +239,6 @@ kr-stock-screener/
 
 - 코드는 외부의 비허가·불명 라이선스 저장소를 참고하거나 복사하지 않고 이 프로젝트를 위해 새로 작성했습니다.
 - 차트·지표(이동평균, RSI, MACD, 볼린저밴드)는 공개된 표준 수식으로 직접 구현했습니다. 외부 JS 라이브러리, 폰트, CDN을 쓰지 않습니다.
-- 시세 데이터의 권리는 원 제공처(네이버 금융)에 있으며, 이 저장소의 MIT 라이선스는 **코드**에만 적용됩니다.
+- 시세 데이터의 권리는 원 제공처(네이버 금융·언론사·Google News)에 있으며, 이 저장소의 MIT 라이선스는 **코드**에만 적용됩니다.
 
 > **다시 한 번 — 이 도구는 투자 권유가 아니며, 매매 기능이 없는 조회 전용입니다.**

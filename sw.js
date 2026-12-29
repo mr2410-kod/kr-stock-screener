@@ -1,10 +1,10 @@
 /*
  * 한국 주식 조건검색기 — 서비스 워커 (MIT)
  * - HTML 문서(index.html): 네트워크 우선 → 오프라인이면 캐시 (앱을 새 버전으로 바로 갱신)
- * - 시세 데이터(data/stocks.json): 네트워크 우선 → 실패하면 캐시에 있는 마지막 데이터
+ * - 시세·시장현황 데이터(data/stocks.json, data/market.json): 네트워크 우선 → 실패하면 캐시에 있는 마지막 데이터
  * - 아이콘·매니페스트: 캐시 우선
  */
-const VERSION = 'kr-stock-screener-v1';
+const VERSION = 'kr-stock-screener-v2';
 const SHELL = [
   './',
   './index.html',
@@ -13,14 +13,15 @@ const SHELL = [
   './icon-192.png',
   './icon-512.png',
 ];
+const DATA_PATHS = ['/data/stocks.json', '/data/market.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(VERSION)
       .then(async (cache) => {
         await cache.addAll(SHELL);
-        // 오프라인 첫 실행에서도 데이터를 보여 줄 수 있도록 마지막 시세 파일도 미리 받아 둔다
-        await cache.add('./data/stocks.json').catch(() => {});
+        // 오프라인 첫 실행에서도 데이터를 보여 줄 수 있도록 마지막 데이터 파일도 미리 받아 둔다
+        await Promise.all(DATA_PATHS.map((p) => cache.add('.' + p).catch(() => {})));
       })
       .then(() => self.skipWaiting())
   );
@@ -40,8 +41,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // 시세 데이터: 네트워크 우선 → 실패하면 캐시에 있는 마지막 데이터
-  if (url.pathname.endsWith('/data/stocks.json')) {
+  // 시세·시장현황 데이터: 네트워크 우선 → 실패하면 캐시에 있는 마지막 데이터
+  if (DATA_PATHS.some((p) => url.pathname.endsWith(p))) {
     event.respondWith(
       fetch(req)
         .then((res) => {
