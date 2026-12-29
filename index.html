@@ -116,6 +116,14 @@ button{ color:inherit; }
 main{ max-width:1120px; margin:0 auto; padding:14px 12px 8px; }
 @media (min-width: 821px){ main{ padding:18px 16px 8px; } }
 .tab-panel{ display:none; }
+.gl-input{ width:100%; height:42px; padding:0 12px; margin:2px 0 12px; border:1px solid var(--border); border-radius:10px; background:var(--input-bg); color:var(--text); font-size:14px; }
+.gl-input:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-ring); }
+.gl-list{ display:flex; flex-direction:column; gap:8px; }
+.gl-item{ border:1px solid var(--border); border-radius:12px; padding:11px 13px; background:var(--row-bg); }
+.gl-t{ font-weight:700; font-size:15px; margin-bottom:3px; }
+.gl-t .gl-k{ color:var(--accent-strong); }
+.gl-d{ font-size:13.5px; line-height:1.6; color:var(--text); }
+.gl-empty{ color:var(--muted); font-size:14px; padding:16px 4px; }
 .tab-panel.active{ display:block; }
 .panel{
   background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:15px 16px;
@@ -473,6 +481,10 @@ input::placeholder{ color:var(--muted); opacity:.75; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>
     <span>관심종목</span>
   </button>
+  <button class="tab-btn" data-tab="glossary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 11h5"/></svg>
+    <span>용어 설명</span>
+  </button>
 </nav>
 
 <main>
@@ -643,6 +655,15 @@ input::placeholder{ color:var(--muted); opacity:.75; }
       <div class="fav-list" id="favList"></div>
     </div>
   </section>
+
+  <!-- ═══════════ 📖 용어 설명 ═══════════ -->
+  <section id="tab-glossary" class="tab-panel">
+    <div class="panel">
+      <div class="panel-title">📖 용어 설명 <span class="hint">주식조건검색에 나오는 말을 짧게 풀었어요</span></div>
+      <input id="glossarySearch" class="gl-input" type="search" placeholder="용어 찾기 (예: PER, RSI, 이동평균)" autocomplete="off" aria-label="용어 찾기">
+      <div class="gl-list" id="glossaryList"></div>
+    </div>
+  </section>
 </main>
 </div>
 
@@ -783,6 +804,7 @@ const state = {
     chart: { range: '6M', overlays: { ma5: true, ma20: true, ma60: true, ma120: false, bb: false }, panels: { rsi: true, macd: true } },
   },
   selectedFormulaId: 'preset:maAligned',
+  glossaryQuery: '',
   screenerQuery: '',
   screenerSort: 'marketCap_desc',
   // 조건식 편집기
@@ -933,6 +955,7 @@ function switchTab(name) {
     if (!state.chart.code) openChart(state.data.stocks[0].code, false);
     requestAnimationFrame(() => drawChart());
   } else if (name === 'favorites') renderFavorites();
+  else if (name === 'glossary') renderGlossary();
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -2014,12 +2037,49 @@ function renderMarket() {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
+   📖 용어 설명
+   ════════════════════════════════════════════════════════════════════════════ */
+const GLOSSARY = [
+  { t: '시가총액', k: '시총', d: '회사 주식 전부를 오늘 주가로 계산한 값이에요. 주가 × 상장 주식 수.' },
+  { t: '종가 · 시가 · 고가 · 저가', d: '그날 마지막으로 거래된 가격이 종가, 처음이 시가, 가장 높았던 값이 고가, 가장 낮았던 값이 저가예요.' },
+  { t: '등락률', d: '전날 종가와 비교해 오늘 종가가 몇 % 올랐는지(+ 빨강) 내렸는지(− 파랑)를 나타내요.' },
+  { t: '거래량', d: '그날 사고팔린 주식 수예요. 거래량 배수는 최근 20일 평균 거래량의 몇 배인지를 뜻해요.' },
+  { t: '이동평균선 (MA)', k: '5 · 20 · 60 · 120 · 240일선', d: '최근 N일 종가의 평균을 이은 선이에요. 짧은 선이 위에서 긴 선이 아래로 차례로 놓인 모양을 정배열이라고 해요.' },
+  { t: '240일선 돌파', d: '어제 종가는 240일선 아래였는데 오늘 종가가 240일선 위로 올라온 날이에요. 긴 흐름이 뒤집히는 신호로 봐요.' },
+  { t: '52주 고가 · 고점 근접도', d: '최근 1년 동안 가장 높았던 가격과, 지금 가격이 그 고점에서 얼마나 가까운지(%).' },
+  { t: 'PER (주가수익비율)', d: '주가 ÷ 주당순이익. 내는 이익에 비해 주가가 싼지 비싼지를 보는 숫자예요. 적자면 표시되지 않아요.' },
+  { t: 'PBR (주가순자산비율)', d: '주가 ÷ 주당순자산. 1보다 작으면 회사 순자산보다 주가가 낮게 거래된다는 뜻이에요.' },
+  { t: 'EPS · BPS', d: 'EPS는 1주당 순이익, BPS는 1주당 순자산이에요. PER·PBR을 계산하는 바탕이 돼요.' },
+  { t: 'ROE (자기자본이익률)', d: '회사가 자기자본으로 1년에 얼마나 이익을 냈는지(%). 높을수록 자본을 잘 굴린다는 뜻이에요.' },
+  { t: '부채비율', d: '빚 ÷ 자기자본(%). 낮을수록 재무가 든든해요.' },
+  { t: '배당수익률', d: '1년 동안 받은 배당금 ÷ 주가(%). 배당이 없으면 표시되지 않아요.' },
+  { t: '외국인 소진율', d: '외국인이 살 수 있는 한도 가운데 이미 가진 비율(%). 높을수록 외국인 지분이 많다는 뜻이에요.' },
+  { t: 'RSI (상대강도지수)', d: '최근 14일 동안 오름세와 내림세의 힘을 0~100으로 나타내요. 70 이상은 과열, 30 이하는 침체로 봐요.' },
+  { t: 'MACD', d: '단기(12일)와 장기(26일) 이동평균의 차이로 추세의 힘을 보는 지표예요. 신호선(9일)과 엇갈릴 때 추세 변화로 읽어요.' },
+  { t: '볼린저밴드', d: '20일 이동평균 위아래로 표준편차 2배만큼 띠를 그린 것. 주가가 띠 끝에 닿으면 평소보다 크게 움직였다는 뜻이에요.' },
+  { t: '조건식', d: '“PER 15 이하 그리고 배당수익률 2% 이상”처럼 종목을 고르는 규칙이에요. 여러 조건을 그리고(AND)·또는(OR)으로 묶어요.' },
+  { t: '코스피 · 코스닥', d: '코스피는 큰 기업 중심의 국내 증시, 코스닥은 중소·성장 기업 중심의 국내 증시예요.' },
+  { t: '테마', d: '반도체·2차전지처럼 같은 재료로 묶여 함께 움직이는 종목 묶음이에요. 앱의 테마 등락률은 그 테마 종목들의 평균이에요.' },
+  { t: '준실시간', d: '초·분 단위로 바로바로 바뀌는 시세가 아니라, 장중에 약 30분 간격으로 새로 받아 온 시세예요.' },
+  { t: '일봉 (EOD)', d: '하루에 한 번(시가·고가·저가·종가·거래량) 묶어서 그리는 차트의 기본 단위예요.' }
+];
+function renderGlossary() {
+  const q = state.glossaryQuery.trim().toLowerCase();
+  const list = $('#glossaryList');
+  if (!list) return;
+  const items = GLOSSARY.filter((g) => !q || g.t.toLowerCase().includes(q) || (g.k && g.k.toLowerCase().includes(q)) || g.d.toLowerCase().includes(q));
+  if (!items.length) { list.innerHTML = '<div class="gl-empty">찾는 용어가 없어요. 다른 말로 찾아 보세요.</div>'; return; }
+  list.innerHTML = items.map((g) => `<div class="gl-item"><div class="gl-t">${esc(g.t)}${g.k ? ` <span class="gl-k">${esc(g.k)}</span>` : ''}</div><div class="gl-d">${esc(g.d)}</div></div>`).join('');
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
    이벤트 연결
    ════════════════════════════════════════════════════════════════════════════ */
 function bindEvents() {
   // 탭 · 테마
   $$('.tab-btn').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
   $('#themeToggle').addEventListener('click', toggleTheme);
+  $('#glossarySearch').addEventListener('input', (e) => { state.glossaryQuery = e.target.value; renderGlossary(); });
 
   // 🔍 조건식 검색
   $('#formulaChips').addEventListener('click', (e) => {
@@ -2326,6 +2386,7 @@ async function init() {
   renderBuilderEditor();
   renderFavorites();
   renderMarket();
+  renderGlossary();
   switchTab('market');
 
   // 서비스 워커 등록 (https 또는 localhost 에서만)
