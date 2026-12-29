@@ -92,6 +92,17 @@ button{ color:inherit; }
 .tab-btn svg{ width:19px; height:19px; flex:none; }
 .tab-btn:hover{ color:var(--text); background:var(--chip); }
 .tab-btn.active{ color:var(--accent-strong); background:var(--accent-soft); }
+/* 관심종목 클릭 시 버튼 밑에 펼쳐지는 분류 서브메뉴(데스크톱 사이드바 전용) */
+.tab-sub{ display:flex; flex-direction:column; gap:2px; margin:-1px 0 4px 21px; padding:2px 0 2px 8px; border-left:1.5px solid var(--border); }
+.tab-sub-btn{
+  display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; border:none; background:transparent;
+  color:var(--muted); border-radius:8px; padding:6px 8px; font-size:12.5px; font-weight:700; cursor:pointer; text-align:left; line-height:1.3;
+}
+.tab-sub-btn .lbl{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tab-sub-btn .cnt{ flex:none; font-size:11.5px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; }
+.tab-sub-btn:hover{ color:var(--text); background:var(--chip); }
+.tab-sub-btn.active{ color:var(--accent-strong); background:var(--accent-soft); }
+.tab-sub-btn.active .cnt{ color:var(--accent-strong); }
 @media (min-width: 821px){
   .shell{ display:flex; align-items:flex-start; }
   .tabs{ position:sticky; top:66px; flex:0 0 162px; width:162px; }
@@ -106,6 +117,7 @@ button{ color:inherit; }
   .tab-btn{ flex:1 1 0; min-width:0; flex-direction:column; justify-content:center; gap:3px; padding:6px 1px; font-size:11px; border-radius:10px; line-height:1.2; letter-spacing:-.02em; }
   .tab-btn span{ max-width:100%; overflow:hidden; text-overflow:ellipsis; }
   .tab-btn svg{ width:20px; height:20px; }
+  .tab-sub{ display:none !important; }
 }
 @media (max-width: 420px){
   .tab-btn{ font-size:10.5px; gap:2px; padding:6px 0; }
@@ -351,19 +363,35 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 .fsr-price{ font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; }
 .fsr-pct{ font-size:12px; font-weight:700; }
 .fsr-plus{ flex:none; width:28px; height:28px; border-radius:50%; background:var(--accent-soft); color:var(--accent-strong); display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:16px; }
-.fav-list{ display:flex; flex-direction:column; gap:9px; }
-.fav-card{ border:1px solid var(--line); border-radius:14px; padding:12px; background:var(--row-bg); }
-.fav-top{ display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:baseline; cursor:pointer; }
-.fav-top:hover .fav-name{ text-decoration: underline dotted; text-underline-offset:3px; color:var(--accent-strong); }
-.fav-name{ font-size:15.5px; font-weight:800; }
-.fav-price{ font-variant-numeric:tabular-nums; font-size:14px; }
+.fav-list{ display:flex; flex-direction:column; gap:6px; }
+/* 관심종목 한 줄 행: 종목명·코드 | 현재가·등락률 | 메모 | 분류 | 삭제 */
+.fav-row{
+  display:grid; grid-template-columns:minmax(0,1.15fr) auto minmax(110px,1.5fr) auto 30px; align-items:center; gap:6px 10px;
+  border:1px solid var(--line); border-radius:12px; padding:7px 10px; background:var(--row-bg);
+}
+.fav-id{ display:flex; align-items:baseline; gap:6px; min-width:0; padding:0; margin:0; border:none; background:none; font:inherit; color:inherit; cursor:pointer; text-align:left; white-space:nowrap; overflow:hidden; }
+.fav-id:hover .fav-name{ color:var(--accent-strong); text-decoration:underline dotted; text-underline-offset:3px; }
+.fav-name{ flex:none; font-size:15px; font-weight:800; line-height:1.3; }
+.fav-code{ min-width:0; font-size:12px; font-weight:600; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fav-price{ display:flex; align-items:baseline; gap:5px; white-space:nowrap; font-variant-numeric:tabular-nums; font-size:13.5px; line-height:1.3; }
 .fav-price b{ font-weight:800; }
-.fav-stats{ display:flex; flex-wrap:wrap; gap:5px 13px; margin-top:7px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
-.fav-stats b{ color:var(--text); font-weight:700; }
-.fav-badges{ display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; align-items:center; font-size:11.5px; }
-.fav-memo{ margin-top:9px; }
-.fav-memo input{ width:100%; font-size:13px; }
-.fav-actions{ display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+.fav-price .chg{ font-size:13px; font-weight:800; }
+.fav-row .fav-memo-input{ width:100%; min-width:0; height:32px; min-height:0; padding:0 9px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text); font-size:12.5px; }
+.fav-row .fav-memo-input::placeholder{ color:var(--muted); }
+.fav-row .fav-memo-input:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-ring); }
+.fav-row .fav-group-select{ height:32px; min-height:0; max-width:122px; }
+.fav-del{ width:30px; height:30px; padding:0; border:1px solid var(--border); border-radius:8px; background:transparent; color:var(--muted); font-size:17px; font-weight:700; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; }
+.fav-del:hover{ color:var(--danger); border-color:var(--danger); background:transparent; }
+@media (max-width: 600px){
+  .fav-row{
+    grid-template-columns:minmax(0,1fr) auto 28px; grid-template-areas:"id price price" "memo group del"; gap:5px 6px; padding:7px 8px;
+  }
+  .fav-id{ grid-area:id; }
+  .fav-price{ grid-area:price; justify-self:end; }
+  .fav-row .fav-memo-input{ grid-area:memo; height:30px; }
+  .fav-row .fav-group-select{ grid-area:group; height:30px; max-width:104px; }
+  .fav-del{ grid-area:del; width:28px; height:28px; }
+}
 
 /* ───────────────────────── 🔗 용어 클릭 트리거 ───────────────────────── */
 .term-link{
@@ -614,10 +642,7 @@ body.modal-open{ overflow:hidden; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>
     <span>관심종목</span>
   </button>
-  <button class="tab-btn" data-tab="glossary">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M8 7h7M8 11h5"/></svg>
-    <span>용어 설명</span>
-  </button>
+  <div class="tab-sub" id="favSubnav" hidden aria-label="관심종목 분류"></div>
 </nav>
 
 <main>
@@ -1133,6 +1158,7 @@ function switchTab(name) {
   state.activeTab = name;
   $$('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+  renderFavSubnav();
   window.scrollTo(0, 0);
   if (name === 'market') { renderMarket(); return; }
   if (!state.data) return;
@@ -2055,6 +2081,23 @@ function favGroupOf(code) {
   const gid = (state.favorites[code] && state.favorites[code].group) || '';
   return gid && state.favGroups.some((g) => g.id === gid) ? gid : '';
 }
+/* 사이드바(데스크톱) 관심종목 버튼 밑 분류 서브메뉴 — 관심종목 탭일 때만 펼쳐진다 */
+function renderFavSubnav(codes) {
+  const nav = $('#favSubnav');
+  if (!nav) return;
+  if (state.activeTab !== 'favorites') { nav.hidden = true; nav.innerHTML = ''; return; }
+  const list = codes || Object.keys(state.favorites).filter((c) => state.byCode && state.byCode.has(c));
+  const gids = new Set(state.favGroups.map((g) => g.id));
+  if (state.favGroupFilter !== 'all' && state.favGroupFilter !== 'none' && !gids.has(state.favGroupFilter)) state.favGroupFilter = 'all';
+  const count = (pred) => list.filter(pred).length;
+  const noneN = count((c) => !favGroupOf(c));
+  const item = (key, label, n) => `<button type="button" class="tab-sub-btn ${state.favGroupFilter === key ? 'active' : ''}" data-gf="${esc(key)}" title="${esc(label)} ${n}종목"${state.favGroupFilter === key ? ' aria-current="true"' : ''}><span class="lbl">${esc(label)}</span><span class="cnt">${n}</span></button>`;
+  let html = item('all', '전체', list.length);
+  state.favGroups.forEach((g) => { html += item(g.id, g.name, count((c) => favGroupOf(c) === g.id)); });
+  if (noneN) html += item('none', '미분류', noneN);
+  nav.innerHTML = html;
+  nav.hidden = false;
+}
 function renderFavGroups(codes) {
   const box = $('#favGroups');
   if (!box) return;
@@ -2122,6 +2165,7 @@ function renderFavorites() {
   const codes = Object.keys(state.favorites).filter((c) => state.byCode.has(c));
   $('#favCount').textContent = codes.length ? `${codes.length}종목` : '';
   renderFavGroups(codes);
+  renderFavSubnav(codes);
   renderFavSearchResults(codes);
   if (!codes.length) {
     box.innerHTML = '<div class="empty">아직 관심종목이 없습니다.<br>🔍 조건식 검색 결과나 📈 차트 화면에서 <b>☆ 관심종목 추가</b>를 눌러 저장해 보세요.<br>메모도 종목마다 남길 수 있습니다.</div>';
@@ -2143,36 +2187,18 @@ function renderFavorites() {
     return;
   }
   box.innerHTML = stocks.map((s) => {
-    const matched = allFormulas().filter((f) => !f.all && evalFormula(s, f));
-    const badges = matched.length
-      ? matched.map((f) => `<span class="badge static ${f.id.startsWith('preset:') ? '' : 'mine'}">${esc(f.name)}</span>`).join('')
-      : '<span class="muted" style="font-weight:600">만족하는 조건식 없음</span>';
     const memo = (state.favorites[s.code] && state.favorites[s.code].memo) || '';
-    return `<div class="fav-card" data-code="${esc(s.code)}">
-      <div class="fav-top">
-        <div><b class="fav-name">${esc(s.name)}</b> <small class="muted">${esc(s.code)} · ${esc(s.market)}</small></div>
-        <div class="fav-price"><b>${fmtInt(s.close)}원</b> <span class="${chgClass(s.chg1d)}">${fmtPct(s.chg1d)}</span></div>
-      </div>
-      <div class="fav-stats">
-        <span>${termTrigger('rsi', 'RSI', 'term-label')} <b>${fmtFixed(s.rsi14, 1)}</b></span>
-        <span>${termTrigger('vol', '거래량배수', 'term-label')} <b>${fmtFixed(s.volRatio20, 2)}</b></span>
-        <span>${termTrigger('high52', '52주고점비', 'term-label')} <b>${fmtPct(s.pctFrom52wHigh, 1)}</b></span>
-        <span>${termTrigger('per', 'PER', 'term-label')} <b>${fmtFixed(s.per, 2)}</b></span>
-        <span>${termTrigger('pbr', 'PBR', 'term-label')} <b>${fmtFixed(s.pbr, 2)}</b></span>
-        <span>${termTrigger('mktcap', '시총', 'term-label')} <b>${fmtCap(s.marketCap)}</b></span>
-      </div>
-      <div class="fav-badges">${badges}</div>
-      <div class="fav-memo"><input type="text" class="fav-memo-input" data-code="${esc(s.code)}" placeholder="메모 (예: 실적 발표 앞두고 지켜보기)" value="${esc(memo)}" maxlength="120" aria-label="${esc(s.name)} 메모"></div>
-      <div class="fav-actions">
-        <label class="fav-group-pick">분류
-          <select class="fav-group-select" data-code="${esc(s.code)}" aria-label="${esc(s.name)} 분류">
-            <option value="">미분류</option>
-            ${state.favGroups.map((g) => `<option value="${esc(g.id)}" ${favGroupOf(s.code) === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}
-          </select>
-        </label>
-        <button type="button" class="btn sm" data-action="chart" data-code="${esc(s.code)}">📈 차트 보기</button>
-        <button type="button" class="btn sm danger" data-action="remove" data-code="${esc(s.code)}">관심종목 해제</button>
-      </div>
+    return `<div class="fav-row" data-code="${esc(s.code)}">
+      <button type="button" class="fav-id" data-action="chart" data-code="${esc(s.code)}" title="${esc(s.name)} 차트 분석 열기">
+        <b class="fav-name">${esc(s.name)}</b><small class="fav-code">${esc(s.code)} · ${esc(s.market)}</small>
+      </button>
+      <span class="fav-price"><b>${fmtInt(s.close)}원</b> <span class="chg ${chgClass(s.chg1d)}">${fmtPct(s.chg1d)}</span></span>
+      <input type="text" class="fav-memo-input" data-code="${esc(s.code)}" placeholder="메모…" value="${esc(memo)}" maxlength="120" aria-label="${esc(s.name)} 메모">
+      <select class="fav-group-select" data-code="${esc(s.code)}" aria-label="${esc(s.name)} 분류">
+        <option value="">미분류</option>
+        ${state.favGroups.map((g) => `<option value="${esc(g.id)}" ${favGroupOf(s.code) === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}
+      </select>
+      <button type="button" class="fav-del" data-action="remove" data-code="${esc(s.code)}" aria-label="${esc(s.name)} 관심종목 해제" title="관심종목 해제">×</button>
     </div>`;
   }).join('');
 }
@@ -2782,10 +2808,17 @@ function bindEvents() {
       else if (b.dataset.action === 'remove') { toggleFavorite(code); renderFavorites(); if (state.chart.code === code) renderSummary(state.byCode.get(code)); }
       return;
     }
-    // 분류(select)·메모 입력·버튼 등 내부 컨트롤 클릭은 카드 클릭으로 보지 않는다
-    if (e.target.closest('select, input, textarea, label, a')) return;
-    const card = e.target.closest('.fav-card[data-code]');
-    if (card) openChartModal(card.dataset.code);
+    // 분류(select)·메모 입력·버튼 등 내부 컨트롤 클릭은 행 클릭으로 보지 않는다
+    if (e.target.closest('select, input, textarea, label, a, button')) return;
+    const row = e.target.closest('.fav-row[data-code]');
+    if (row) openChartModal(row.dataset.code);
+  });
+  $('#favSubnav').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-gf]');
+    if (!b) return;
+    state.favGroupFilter = b.dataset.gf;
+    state.favGroupEdit = null;
+    renderFavorites();
   });
   $('#favGroups').addEventListener('click', (e) => {
     const b = e.target.closest('button');
