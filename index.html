@@ -517,14 +517,53 @@ body.modal-open{ overflow:hidden; }
   margin-top:10px; padding:10px 12px; border:1px dashed var(--line); border-radius:12px;
   background:var(--chip); display:flex; flex-direction:column; gap:7px;
 }
-.quick-add-row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-.quick-add-row input{
-  flex:1 1 260px; min-width:0; padding:9px 11px; border:1px solid var(--line); border-radius:10px;
-  background:var(--panel); color:var(--text); font:inherit; font-size:13.5px;
+.quick-add-head{ display:flex; flex-wrap:wrap; gap:2px 10px; align-items:baseline; }
+.quick-add-head b{ font-size:13.5px; font-weight:800; }
+.quick-add-head span{ font-size:11.5px; color:var(--muted); }
+.quick-add textarea#quickRuleInput{
+  width:100%; min-height:78px; max-height:260px; resize:vertical; display:block; padding:10px 12px;
+  border:1px solid var(--line); border-radius:11px; background:var(--panel); color:var(--text);
+  font:inherit; font-size:14px; line-height:1.6; outline:none;
 }
-.quick-add-msg{ font-size:12px; color:var(--muted); min-height:16px; }
-.quick-add-msg.err{ color:#dc2626; font-weight:700; }
+.quick-add textarea#quickRuleInput:focus{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-ring); }
+.quick-add-row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.quick-examples{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.quick-examples .qe-label{ font-size:11.5px; font-weight:700; color:var(--muted); }
+.qe-chip{
+  border:1px solid var(--line); background:var(--panel); color:var(--text); border-radius:999px; padding:5px 10px;
+  font:inherit; font-size:12px; font-weight:700; cursor:pointer; line-height:1.35;
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.qe-chip:hover{ border-color:var(--accent); color:var(--accent-strong); }
+.quick-add-msg{ font-size:12px; color:var(--muted); min-height:16px; line-height:1.55; }
+.quick-add-msg.err{ color:var(--danger); font-weight:700; }
 .quick-add-msg.ok{ color:var(--accent-strong); font-weight:700; }
+.quick-add-msg code{ font-size:11.5px; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:1px 5px; white-space:normal; }
+.quick-analysis{
+  border:1px solid var(--line); border-radius:12px; background:var(--panel); padding:10px 12px;
+  display:flex; flex-direction:column; gap:7px; min-width:0;
+}
+.qa-head{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 10px; align-items:baseline; }
+.qa-head b{ font-size:13px; font-weight:800; }
+.qa-count{ font-size:12px; font-weight:800; color:var(--accent-strong); font-variant-numeric:tabular-nums; }
+.nl-chips{ display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
+.nl-chip{
+  display:inline-flex; align-items:center; max-width:100%; padding:5px 10px; border-radius:999px;
+  background:var(--accent-soft); color:var(--accent-strong); font-size:12.5px; font-weight:800; line-height:1.35;
+  overflow-wrap:anywhere; border:1px solid transparent;
+}
+.nl-chip.skip{ background:var(--chip); color:var(--muted); border:1px dashed var(--line); font-weight:700; }
+.nl-unsupported{ border-top:1px dashed var(--border); padding-top:8px; }
+.nl-u-title{ font-size:12px; font-weight:800; color:var(--muted); margin-bottom:5px; line-height:1.5; }
+.nl-none{ font-size:12px; }
+.qa-foot{ font-size:11.5px; color:var(--muted); line-height:1.5; }
+.qa-foot:empty{ display:none; }
+@media (max-width: 560px){
+  .quick-add{ padding:9px 10px; }
+  .quick-add-row .btn{ flex:1 1 140px; }
+  .qe-chip{ font-size:11.5px; padding:5px 9px; }
+  .quick-add textarea#quickRuleInput{ font-size:13.5px; padding:9px 10px; }
+}
 
 /* ───────────────────────── 🏠 시장 현황 ───────────────────────── */
 .idx-grid{ display:grid; gap:10px; }
@@ -773,12 +812,21 @@ body.modal-open{ overflow:hidden; }
       <div class="row-actions" style="margin-top:8px">
         <button id="btnAddRule" class="btn">＋ 조건 추가</button>
       </div>
-      <div class="quick-add">
+      <div class="quick-add" id="quickAdd">
+        <div class="quick-add-head"><b>🧠 조건 직접 입력</b><span>장황하게 길게 써도 핵심 조건만 뽑아 공식으로 만들어요 · 여러 줄 가능</span></div>
+        <textarea id="quickRuleInput" rows="3" placeholder="예: 코스피 중에서 시가총액 1조 이상이면서 PER 15배 이하, PBR 1배 미만이고 배당 3% 이상 주는 종목 찾아줘" autocomplete="off" spellcheck="false" aria-label="조건 직접 입력 (자연어 문장)"></textarea>
+        <div class="quick-examples" id="quickExamples" aria-label="예시 문장"></div>
         <div class="quick-add-row">
-          <input id="quickRuleInput" type="text" placeholder="직접 입력 (예: PER <= 10, 배당 >= 3%, 시총 >= 5조, RSI <= 35)" autocomplete="off" aria-label="조건 직접 입력">
-          <button id="btnQuickAdd" type="button" class="btn primary">직접 입력 추가</button>
+          <button id="btnQuickAdd" type="button" class="btn primary">🧠 분석해서 공식 만들기</button>
+          <button id="btnQuickAddAppend" type="button" class="btn">＋ 기존 조건에 이어 붙이기</button>
         </div>
-        <div class="quick-add-msg" id="quickRuleMsg">쉼표(,)로 여러 개를 한꺼번에 입력할 수 있어요 · 예: <code>거래량배수 >= 2, 등락률 > 0</code> · <code>정배열</code> · <code>골든크로스</code></div>
+        <div class="quick-add-msg" id="quickRuleMsg">예시 문장을 누르면 바로 분석해요 · <code>PER <= 12, 배당 >= 3%, 시총 >= 5조, 정배열</code> 같은 짧은 조건도 그대로 됩니다 · Ctrl(⌘)+Enter로도 분석</div>
+        <div class="quick-analysis" id="quickAnalysis" hidden>
+          <div class="qa-head"><b id="quickAnalysisTitle">인식된 조건</b><span class="qa-count" id="quickAnalysisCount"></span></div>
+          <div class="nl-chips" id="quickAnalysisRules"></div>
+          <div class="nl-unsupported" id="quickAnalysisUnsupported" hidden></div>
+          <div class="qa-foot" id="quickAnalysisFoot"></div>
+        </div>
       </div>
 
       <div class="preview" id="builderPreview">
@@ -941,6 +989,7 @@ const FIELDS = [
   { key: 'close',          label: '종가',                         unit: '원',   group: '가격 위치', term: 'price' },
   { key: 'rsi14',          label: 'RSI (14)',                     unit: '',     group: '기술적 지표', term: 'rsi' },
   { key: 'macdHist',       label: 'MACD 히스토그램',               unit: '',     group: '기술적 지표', term: 'macd' },
+  { key: 'bbPos',          label: '볼린저 밴드 내 위치',             unit: '%',    group: '기술적 지표', term: 'bb' },
   { key: 'per',            label: 'PER',                         unit: '배',   group: '밸류에이션', term: 'per' },
   { key: 'pbr',            label: 'PBR',                         unit: '배',   group: '밸류에이션', term: 'pbr' },
   { key: 'marketCap',      label: '시가총액',                     unit: '억원', group: '밸류에이션', term: 'mktcap' },
@@ -953,6 +1002,13 @@ const FIELDS = [
   { key: 'aboveMa240',     label: '종가 > MA240 (240일선 위)',     type: 'bool', group: '신호', term: 'ma240' },
   { key: 'breakMa240',     label: '240일선 돌파 (당일)',           type: 'bool', group: '신호', term: 'ma240' },
   { key: 'breakMa240_5d',  label: '240일선 돌파 (최근 5일 내)',    type: 'bool', group: '신호', term: 'ma240' },
+  { key: 'deadCross',      label: '데드크로스 (MA5↓MA20, 당일)',    type: 'bool', group: '신호', term: 'cross' },
+  { key: 'ma5OverMa20',    label: '5일선 > 20일선',                  type: 'bool', group: '신호', term: 'ma' },
+  { key: 'ma20OverMa60',   label: '20일선 > 60일선',                 type: 'bool', group: '신호', term: 'ma' },
+  { key: 'macdGoldenCross', label: 'MACD 골든크로스 (당일)',          type: 'bool', group: '신호', term: 'macd' },
+  { key: 'macdDeadCross',  label: 'MACD 데드크로스 (당일)',           type: 'bool', group: '신호', term: 'macd' },
+  { key: 'isKospi',        label: '코스피 시장 종목',                 type: 'bool', group: '시장', term: null },
+  { key: 'isKosdaq',       label: '코스닥 시장 종목',                 type: 'bool', group: '시장', term: null },
 ];
 const FIELD_MAP = Object.fromEntries(FIELDS.map((f) => [f.key, f]));
 const VALID_OPS = new Set(['>=', '<=', '>', '<', '==']);
@@ -1064,6 +1120,12 @@ function ruleText(r) {
   if (f.type === 'bool') return `${f.label} ${Number(r.value) === 1 ? '예' : '아니오'}`;
   const op = { '>=': '≥', '<=': '≤', '>': '>', '<': '<', '==': '=' }[r.op] || r.op;
   const val = Number(r.value);
+  if (f.key === 'marketCap') {
+    const vtxt = Math.abs(val) >= 10000
+      ? (val / 10000).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '조'
+      : NF.format(val) + '억';
+    return `${f.label} ${op} ${vtxt}`;
+  }
   const vtxt = Math.abs(val) >= 1000 ? NF.format(val) : Number.isInteger(val) ? String(val) : val.toFixed(2);
   return `${f.label} ${op} ${vtxt}${f.unit || ''}`;
 }
@@ -1325,6 +1387,7 @@ function openEditor(formula, opts = {}) {
   if (!state.builderRules.length) state.builderRules = [{ field: 'chg1d', op: '>=', value: 0 }];
   renderBuilderEditor();
   renderMyFormulas();
+  const qa = $('#quickAnalysis'); if (qa) qa.hidden = true;
   if (opts.scroll !== false) {
     const el = $('#editorPanel');
     if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1370,92 +1433,774 @@ function renderRules() {
   }).join('');
 }
 
-function parseQuickRules(raw) {
-  const txt = String(raw || '').trim();
-  if (!txt) return { ok: [], bad: ['입력한 내용이 없습니다'] };
-  const parts = txt.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
-  const ALIASES = [
-    ['maAligned', ['이평선정배열', '정배열', 'maaligned']],
-    ['goldenCross', ['골든크로스', 'goldencross']],
-    ['aboveMa20', ['종가>ma20', '종가ma20위', '20일선위', 'abovema20']],
-    ['aboveMa60', ['종가>ma60', '종가ma60위', '60일선위', 'abovema60']],
-    ['aboveMa240', ['종가>ma240', '종가ma240위', '240일선위', 'abovema240']],
-    ['breakMa240_5d', ['240일선돌파5일', '240돌파5일', '5일내240돌파', 'breakma240_5d']],
-    ['breakMa240', ['240일선돌파', '240돌파', 'ma240돌파', 'breakma240']],
-    ['closeVsMa240', ['ma240괴리율', '240일선괴리율', '240괴리율', 'closevsma240']],
-    ['volRatio20', ['거래량배수', '거래량비율', '거래량', 'volratio20', 'volratio']],
-    ['chg20d', ['20일등락률', '20일등락', 'chg20d', 'chg20']],
-    ['chg5d', ['5일등락률', '5일등락', 'chg5d', 'chg5']],
-    ['chg1d', ['당일등락률', '1일등락률', '등락률', '등락', '상승률', 'chg1d', 'chg1']],
-    ['closeVsMa120', ['ma120괴리율', '120일선괴리율', 'closevsma120']],
-    ['closeVsMa60', ['ma60괴리율', '60일선괴리율', 'closevsma60']],
-    ['closeVsMa20', ['ma20괴리율', '20일선괴리율', 'closevsma20']],
-    ['closeVsMa5', ['ma5괴리율', '5일선괴리율', 'closevsma5']],
-    ['pctFrom52wHigh', ['52주고점대비', '52주고점비', '52주고점', '고점대비', '고점비', 'pctfrom52whigh']],
-    ['pctFrom52wLow', ['52주저점대비', '52주저점비', '52주저점', '저점대비', '저점비', 'pctfrom52wlow']],
-    ['rsi14', ['rsi14', 'rsi']],
-    ['macdHist', ['macd히스토그램', 'macd', 'macdhist']],
-    ['marketCap', ['시가총액', '시총', 'marketcap', 'cap']],
-    ['dividendYield', ['배당수익률', '배당률', '배당', 'dividendyield', 'dividend', 'div']],
-    ['foreignRate', ['외국인소진율', '외국인지분율', '외인지분', '외인', '외국인', 'foreignrate', 'foreign']],
-    ['per', ['per']],
-    ['pbr', ['pbr']],
-    ['close', ['종가', '주가', '가격', 'close']],
-  ];
-  const findField = (s) => {
-    const n = s.toLowerCase().replace(/\s+/g, '');
-    for (const [key, list] of ALIASES) {
-      if (list.some((a) => n === a)) return key;
-    }
-    return null;
-  };
-  const ok = [], bad = [];
-  for (const part of parts) {
-    // bool 단독 입력 (예: 정배열, 골든크로스, 정배열 아니오)
-    const boolNorm = part.toLowerCase().replace(/\s+/g, '');
-    const boolOnly = findField(boolNorm.replace(/(예|아니오|true|false|on|off|=1|=0|==1|==0)$/, ''));
-    if (boolOnly && FIELD_MAP[boolOnly]?.type === 'bool') {
-      const isNo = /(아니오|false|off|=0|==0)$/.test(boolNorm);
-      ok.push({ field: boolOnly, op: '==', value: isNo ? 0 : 1 });
-      continue;
-    }
-    const m = part.match(/^(.+?)\s*(>=|<=|==|!=|>|<|=|이상|이하|초과|미만|같음|↑|↓)\s*(-?\d+(?:\.\d+)?)\s*(조원|조|억원|억|%|배|원|pt|점)?$/i);
-    if (!m) { bad.push(`"${part}" (예: PER <= 10, 시총 >= 5조)`); continue; }
-    const field = findField(m[1]);
-    if (!field) { bad.push(`"${part}" — 항목 이름 인식 실패`); continue; }
-    const f = FIELD_MAP[field];
-    const opMap = { '>=': '>=', '<=': '<=', '>': '>', '<': '<', '=': '==', '==': '==', '이상': '>=', '이하': '<=', '초과': '>', '미만': '<', '같음': '==', '↑': '>=', '↓': '<=' };
-    let op = opMap[m[2]] || '>=';
-    let val = Number(m[3]);
-    const unit = (m[4] || '').toLowerCase();
-    if (field === 'marketCap') {
-      if (unit === '조' || unit === '조원') val *= 10000;
-    }
-    if (f.type === 'bool') {
-      ok.push({ field, op: '==', value: val ? 1 : 0 });
-    } else {
-      if (op === '==') op = '>=';
-      ok.push({ field, op, value: val });
-    }
-  }
-  return { ok, bad };
+/* ════════════════════════════════════════════════════════════════════════════
+   🧠 자연어 조건 분석기 — 장황한 구어체 문장 → 조건식 규칙
+   외부 API·LLM·CDN 없이 브라우저 안에서만 도는 규칙·문맥 기반 분석기.
+   nlAnalyze(text) → { rules:[{field,op,value,src}], unsupported:[{phrase,label}] }
+   ════════════════════════════════════════════════════════════════════════════ */
+const NL_EXAMPLES = [
+  { label: '① 코스피 우량 배당 가치주', text: '솔직히 요즘 장이 불안하니까 코스피 중에서 덩치 좀 큰 1조 이상 우량주이면서 너무 비싸지 않게 PER은 15배 이하, PBR도 1배 미만이고 배당도 3% 이상 챙겨주는 안정적인 종목 좀 찾아줘' },
+  { label: '② 240일선 돌파 + 거래량', text: '바닥에서 슬슬 올라오는 느낌으로 240일선 돌파하고 거래량도 평소보다 1.5배 이상 터졌는데 과열은 아닌(RSI 70 이하) 종목들 보고 싶어' },
+  { label: '③ 과매도 반등 중소형', text: '어제까지 많이 빠졌던 과매도 종목인데 시가총액 5000억에서 5조 사이, 오늘 2% 이상 살짝 반등한 거 골라줘' },
+];
+
+const NL_U = '(?:조원|조|억원|억|만원|만|천원|원|%|퍼센트|배|pt|포인트|점)';
+const NL_NUM = '(-?\\d[\\d,]*(?:\\.\\d+)?)';
+const NL_KEY_START = /(?:per|pbr|rsi|roe|roa|roic|eps|bps|psr|macd|kospi|kosdaq)(?![a-z])|(?:코스피|코스닥|시가\s*총액|시총|시총액|마켓\s*캡|배당\s*(?:수익률|률|금|주)?|거래\s*대금|외국인|외인|종가|주가|현재가|가격|동전주|52\s*주\s*(?:고점|저점|최고가?|최저가?|신고가|신저가)|정배열|역배열|과매도|과매수|과열|침체|부채\s*비율|영업\s*이익|순\s*이익|매출)/i;
+const NL_KEY_SPLIT_RE = new RegExp('\\s+(?=' + NL_KEY_START.source + ')', 'i');
+const NL_NEG_RE = /(?:아닌|아니라|아니다|아니면|아니오|아니|않은|않고|않는|안\s*된|안된|빼고|빼면|제외|말고|이외|외에|없는|없이)/;
+
+/* 지원하지 않는(데이터가 없는) 항목 — 솔직하게 건너뛰었다고 안내한다 */
+const NL_UNSUPPORTED = [
+  [/부채\s*비율|부채율/, '부채비율 (재무제표 데이터 없음)'],
+  [/(?:^|[^a-z])roe(?![a-z])|자기\s*자본\s*이익률/i, 'ROE (재무제표 데이터 없음)'],
+  [/(?:^|[^a-z])roa(?![a-z])|총\s*자산\s*이익률/i, 'ROA (재무제표 데이터 없음)'],
+  [/(?:^|[^a-z])roic(?![a-z])/i, 'ROIC (재무제표 데이터 없음)'],
+  [/영업\s*이익|영업\s*이익률/, '영업이익 (재무제표 데이터 없음)'],
+  [/순\s*이익|당기\s*순이익/, '순이익 (재무제표 데이터 없음)'],
+  [/매출\s*액|매출|매출\s*성장/, '매출 (재무제표 데이터 없음)'],
+  [/성장률|성장성|이익\s*성장/, '성장률 (재무 데이터 없음)'],
+  [/(?:^|[^a-z])eps(?![a-z])|주당\s*순이익/i, 'EPS (조건식 항목에 없음)'],
+  [/(?:^|[^a-z])bps(?![a-z])|주당\s*순자산/i, 'BPS (조건식 항목에 없음)'],
+  [/(?:^|[^a-z])psr(?![a-z])|ev\s*\/?\s*ebitda/i, 'PSR·EV/EBITDA (데이터 없음)'],
+  [/유동\s*비율|당좌\s*비율|유보율|이자\s*보상\s*배율/, '재무 안정성 지표 (데이터 없음)'],
+  [/흑자|적자/, '흑자·적자 (재무 데이터 없음)'],
+  [/공매도|대차\s*잔고/, '공매도 (데이터 없음)'],
+  [/수급|순매수|기관\s*(?:매수|매도)|프로그램\s*매매/, '수급 (순매수 데이터 없음)'],
+  [/영업\s*활동\s*현금|현금\s*흐름|(?:^|[^a-z])fcf(?![a-z])/i, '현금흐름 (재무 데이터 없음)'],
+  [/상한가|하한가/, '상한가·하한가 (시장 현황 탭의 순위에서 확인)'],
+  [/거래\s*대금/, '거래대금 (데이터 없음)'],
+  [/주당\s*배당|배당금/, '주당 배당금 (배당수익률만 제공)'],
+  [/액면가|상장일|상장\s*\d/, '액면가·상장일 (데이터 없음)'],
+];
+
+function nlNorm(raw) {
+  return String(raw == null ? '' : raw).normalize('NFKC')
+    .replace(/[，､]/g, ',').replace(/[；]/g, ';').replace(/[。]/g, '.')
+    .replace(/[（]/g, '(').replace(/[）]/g, ')')
+    .replace(/[~∼〜]/g, '~')
+    .replace(/≥/g, '>=').replace(/≤/g, '<=').replace(/↑/g, ' 이상 ').replace(/↓/g, ' 이하 ')
+    .replace(/[“”"]/g, ' ')
+    .replace(/(\d+(?:\.\d+)?)\s*조\s*(\d+(?:\.\d+)?)\s*억/g, (m, a, b) => (Number(a) * 10000 + Number(b)) + '억');
 }
 
-function addQuickRules() {
+/* 문장 → 절(clause) 목록. 괄호 안 내용은 따로 떼어 별도 절로 보고, 부정어가 붙은 절은 neg=true 로 표시 */
+function nlToClauses(raw) {
+  const base = nlNorm(raw);
+  if (!base.trim()) return [];
+  const paren = [];
+  const noParen = base.replace(/\(([^()]*)\)/g, (m, inner) => { const s = inner.trim(); if (s) paren.push(s); return ' '; });
+  const out = [];
+  const sentenceParts = noParen.split(/\n+|\s*;\s*|,(?!\d)|\.(?!\d)|\?|!+/);
+  for (const sp of sentenceParts) {
+    const trimmed = sp.trim();
+    if (!trimmed) continue;
+    // 접속사·연결어로 절 분리
+    const connParts = trimmed.split(/(?:그리고|그런데|근데|그래서|또한|더해서|더불어|뿐만\s*아니라|그러면서|이면서|이며|이지만|하지만|아울러|게다가|대신|다만|한편|또(?!는))\s+|(?:하고|이고|있고|인데|은데|는데|면서)\s+/);
+    for (const cp of connParts) {
+      const c0 = cp.trim();
+      if (!c0) continue;
+      // 조건 키워드가 공백 뒤에 새로 나오면 그 앞에서 한 번 더 쪼갠다 (예: "ROE 15% 이상에 PER 10배 이하")
+      const keyParts = c0.split(NL_KEY_SPLIT_RE);
+      for (const kp0 of keyParts) {
+        const kp = kp0.trim();
+        if (!kp) continue;
+        out.push(...nlNegParts(kp));
+      }
+    }
+  }
+  for (const p of paren) out.push(...nlNegParts(p));
+  return out.filter((c) => c.text && !/^[\s.·\-]+$/.test(c.text));
+}
+
+function nlNegParts(text) {
+  const m = /(?:말고|빼고|제외하고|아니고)\s+/.exec(text);
+  if (m) {
+    const left = text.slice(0, m.index).trim();
+    const right = text.slice(m.index + m[0].length).trim();
+    if (right) {
+      return [...(left ? [{ text: left, neg: true }] : []), ...nlNegParts(right)];
+    }
+  }
+  const t = text.trim();
+  return t ? [{ text: t, neg: NL_NEG_RE.test(t) }] : [];
+}
+
+function nlNum(s) { return Number(String(s).replace(/,/g, '')); }
+
+function nlCmpOp(w) {
+  const t = String(w || '').replace(/\s+/g, '');
+  if (/^(이상|위|위로|상회|보다높|보다많|보다큰|보다위|>=)$/.test(t)) return '>=';
+  if (/^(초과|넘는|넘게|넘어|넘|>)$/.test(t)) return '>';
+  if (/^(이하|아래|아래로|밑|밑으로|하회|이내|보다낮|보다적|보다작|보다아래|<=)$/.test(t)) return '<=';
+  if (/^(미만|<)$/.test(t)) return '<';
+  return null;
+}
+
+/* 절 안에서 수치 표현 하나를 찾는다: 범위(5000억에서 5조), 접두 비교(<= 15), 접미 비교(15배 이하), 단위 숫자(1.5배) */
+function nlExpr(s) {
+  const U = NL_U, NUM = NL_NUM;
+  let m;
+  let re = new RegExp(NUM + '\\s*(' + U + ')?\\s*(?:에서|부터|~)\\s*' + NUM + '\\s*(' + U + ')?', 'i');
+  m = re.exec(s);
+  if (m) return { type: 'range', a: { val: nlNum(m[1]), unit: (m[2] || '').toLowerCase() }, b: { val: nlNum(m[3]), unit: (m[4] || '').toLowerCase() }, raw: m[0], index: m.index };
+  re = new RegExp(NUM + '\\s*(' + U + ')?\\s*(?:은|는|이|가|을|를|도)?\\s*(?:이상|초과|넘는|넘게|넘)\\s*(?:은|는|이|가|을|를|도|정도)?\\s*' + NUM + '\\s*(' + U + ')?\\s*(?:은|는|이|가|을|를|도|정도)?\\s*(?:이하|미만|아래|밑)', 'i');
+  m = re.exec(s);
+  if (m) return { type: 'range', a: { val: nlNum(m[1]), unit: (m[2] || '').toLowerCase() }, b: { val: nlNum(m[3]), unit: (m[4] || '').toLowerCase() }, raw: m[0], index: m.index };
+  re = new RegExp('(\\d[\\d,]*(?:\\.\\d+)?)\\s*(' + U + ')?\\s*[-–]\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*(' + U + ')?', 'i');
+  m = re.exec(s);
+  if (m) return { type: 'range', a: { val: nlNum(m[1]), unit: (m[2] || '').toLowerCase() }, b: { val: nlNum(m[3]), unit: (m[4] || '').toLowerCase() }, raw: m[0], index: m.index };
+  re = new RegExp('(>=|<=|==|=|>|<)\\s*' + NUM + '\\s*(' + U + ')?', 'i');
+  m = re.exec(s);
+  if (m) return { type: 'single', val: nlNum(m[2]), unit: (m[3] || '').toLowerCase(), op: ({ '>=': '>=', '<=': '<=', '>': '>', '<': '<', '=': '==', '==': '==' })[m[1]], cmp: m[1], raw: m[0], index: m.index };
+  const CMP = '(이상|이하|초과|미만|넘는|넘게|넘어|넘|상회|하회|이내|보다\\s*높|보다\\s*많|보다\\s*큰|보다\\s*위|보다\\s*낮|보다\\s*적|보다\\s*작|보다\\s*아래|위로|아래로|밑으로|위|아래|밑)';
+  re = new RegExp(NUM + '\\s*(' + U + ')?\\s*(?:은|는|이|가|을|를|도|만|정도|약|쯤|으로|로)?\\s*(' + CMP + ')', 'i');
+  m = re.exec(s);
+  if (m) return { type: 'single', val: nlNum(m[1]), unit: (m[2] || '').toLowerCase(), op: nlCmpOp(m[3]), cmp: m[3], raw: m[0], index: m.index };
+  re = new RegExp('(?:^|[\\s(])(?:최소|적어도|최대|많아야|약|대략|거의)?\\s*' + NUM + '\\s*(' + U + ')', 'i');
+  m = re.exec(s);
+  if (m) {
+    const pre = m[0];
+    const op = /최소|적어도/.test(pre) ? '>=' : (/최대|많아야/.test(pre) ? '<=' : null);
+    return { type: 'bare', val: nlNum(m[1]), unit: (m[2] || '').toLowerCase(), op, cmp: '', raw: m[0].replace(/^[\s(]+/, ''), index: m.index };
+  }
+  re = new RegExp('(?:^|[\\s(])(?:최소|적어도|최대|많아야|약|대략|거의)?\\s*' + NUM, 'i');
+  m = re.exec(s);
+  if (m) return { type: 'bare', val: nlNum(m[1]), unit: '', op: null, cmp: '', raw: m[0].replace(/^[\s(]+/, ''), index: m.index };
+  return null;
+}
+
+function nlLooksLikeCondition(text) {
+  const t = String(text || '');
+  if (/(?:이상|이하|미만|초과|넘는|넘게|상회|하회|이내|>=|<=|[<>])/.test(t)) return true;
+  if (/\d+(?:\.\d+)?\s*(?:%|퍼센트|배|조|억|만원|원)/.test(t)) return true;
+  return false;
+}
+
+function nlNegateRule(r) {
+  const f = FIELD_MAP[r.field];
+  if (!f) return null;
+  if (f.type === 'bool') return { field: r.field, op: '==', value: Number(r.value) ? 0 : 1, src: r.src };
+  const flip = { '>=': '<', '>': '<=', '<=': '>', '<': '>=' };
+  if (!flip[r.op]) return null;
+  return { field: r.field, op: flip[r.op], value: r.value, src: r.src };
+}
+
+/* 같은 필드·같은 방향이면 더 엄격한 조건을 고른다 (>= 3 과 >= 5 → >= 5, < 70 과 <= 70 → < 70) */
+function nlTighten(a, b) {
+  if (a.field !== b.field) return null;
+  const f = FIELD_MAP[a.field];
+  if (!f || f.type === 'bool') return null;
+  const hiA = a.op === '>=' || a.op === '>', hiB = b.op === '>=' || b.op === '>';
+  const loA = a.op === '<=' || a.op === '<', loB = b.op === '<=' || b.op === '<';
+  if (hiA && hiB) {
+    if (b.value > a.value) return b;
+    if (b.value < a.value) return a;
+    return b.op === '>' ? b : a;
+  }
+  if (loA && loB) {
+    if (b.value < a.value) return b;
+    if (b.value > a.value) return a;
+    return b.op === '<' ? b : a;
+  }
+  return null;
+}
+
+function nlMergeAll(list) {
+  const out = [];
+  for (const r of list) {
+    let placed = false;
+    for (let i = 0; i < out.length; i++) {
+      const ex = out[i];
+      if (ex.field !== r.field) continue;
+      const f = FIELD_MAP[r.field];
+      if (!f) continue;
+      if (f.type === 'bool') {
+        if (Number(ex.value) === Number(r.value)) { placed = true; break; }
+        continue;
+      }
+      const t = nlTighten(ex, r);
+      if (t) { out[i] = { field: t.field, op: t.op, value: t.value, src: (t === r ? r.src : ex.src) }; placed = true; break; }
+    }
+    if (!placed) out.push({ ...r });
+  }
+  return out;
+}
+
+/* 한 절을 분석해 규칙·미지원 항목으로 나눈다 */
+function nlAnalyzeClause(srcText) {
+  const text = srcText.replace(/\s+/g, ' ').trim();
+  if (!text) return { rules: [], unsupported: [], text: '' };
+  let work = text;
+  const rules = [];
+  const unsupported = [];
+  const src = text.length > 90 ? text.slice(0, 88) + '…' : text;
+  const add = (field, op, value) => { rules.push({ field, op, value: typeof value === 'number' ? Math.round(value * 10000) / 10000 : value, src }); };
+  const blankRe = (re) => { work = work.replace(re, (m) => ' '.repeat(m.length)); };
+  const blankAt = (i, len) => { if (i >= 0 && len > 0) work = work.slice(0, i) + ' '.repeat(len) + work.slice(i + len); };
+  const blankRaw = (raw) => { if (raw) work = work.replace(raw, (m) => ' '.repeat(m.length)); };
+
+  /* 0) 시장 구분: 코스피 / 코스닥 */
+  if (/코스피|kospi|유가증권/i.test(work)) { add('isKospi', '==', 1); blankRe(/코스피|kospi|유가증권/ig); }
+  if (/코스닥|kosdaq/i.test(work)) { add('isKosdaq', '==', 1); blankRe(/코스닥|kosdaq/ig); }
+
+  /* 1) MACD */
+  if (/macd|맥디/i.test(work)) {
+    const rest = work.replace(/macd|맥디/ig, ' ');
+    if (/골든|상향|상승\s*전환/.test(rest)) add('macdGoldenCross', '==', 1);
+    else if (/데드|하향|하락\s*전환/.test(rest)) add('macdDeadCross', '==', 1);
+    else if (/양수|플러스|양전|위|이상|>/.test(rest)) add('macdHist', '>', 0);
+    else if (/음수|마이너스|음전|아래|밑|미만|</.test(rest)) add('macdHist', '<', 0);
+    else unsupported.push({ phrase: text, label: 'MACD (골든크로스·양수·음수처럼 방향을 함께 적어 주세요)' });
+    work = ' '.repeat(work.length);
+  }
+
+  /* 2) 볼린저밴드 */
+  if (/볼린저|볼린져|bollinger/i.test(work)) {
+    const rest = work.replace(/볼린저|볼린져|bollinger/ig, ' ');
+    const ex = nlExpr(rest);
+    if (ex && ex.type === 'range') {
+      add('bbPos', '>=', Math.min(ex.a.val, ex.b.val)); add('bbPos', '<=', Math.max(ex.a.val, ex.b.val)); blankRaw(ex.raw);
+    } else if (ex && (ex.unit === '%' || ex.unit === '퍼센트' || ex.op)) {
+      add('bbPos', ex.op && ex.op !== '==' ? ex.op : '>=', ex.val); blankRaw(ex.raw);
+    } else if (/하단|하한|아래|밑/.test(rest)) {
+      if (/이탈|붕괴|밑으로|아래로|깨|벗어/.test(rest)) add('bbPos', '<=', 0); else add('bbPos', '<=', 10);
+    } else if (/상단|상한|위쪽|위\s*밴드/.test(rest)) {
+      if (/돌파|이탈|초과|넘|뚫|벗어/.test(rest)) add('bbPos', '>=', 100); else add('bbPos', '>=', 90);
+    } else {
+      unsupported.push({ phrase: text, label: '볼린저밴드 (하단·상단처럼 위치를 함께 적어 주세요)' });
+    }
+    work = ' '.repeat(work.length);
+  }
+
+  /* 3) RSI 수치 */
+  if (/rsi/i.test(work)) {
+    const rest = work.replace(/rsi/ig, ' ');
+    const ex = nlExpr(rest);
+    if (ex && ex.type === 'range') {
+      add('rsi14', '>=', Math.min(ex.a.val, ex.b.val)); add('rsi14', '<=', Math.max(ex.a.val, ex.b.val));
+      blankRe(/rsi/ig); blankRaw(ex.raw);
+    } else if (ex && ex.op) {
+      add('rsi14', ex.op === '==' ? '<=' : ex.op, ex.val); blankRe(/rsi/ig); blankRaw(ex.raw);
+    } else if (ex && ex.type === 'bare') {
+      add('rsi14', '<=', ex.val); blankRe(/rsi/ig); blankRaw(ex.raw);
+    }
+  }
+
+  /* 4) 이동평균선 교차: "5일선이 20일선 위", "20일선이 60일선 아래" */
+  const MA_TOK_SRC = '(\\d{1,3})\\s*일\\s*(?:이동\\s*평균(?:\\s*선)?|평균\\s*선|이평\\s*선?|선)';
+  const MA_Q_WORD = '(돌파|상향|뚫|넘|위에|위로|위|상회|아래에|아래로|아래|밑으로|밑|하회|이탈|근처|부근|닿|지지|가까|붙|터치)';
+  const MA_NUM_RE = '\\s*(?:(?:을|를|이|가|은|는|도|에|에서|이미|막|이제|방금|새로|신규|본격|갓|드디어|다시|처음|간신히|겨우|거의|살짝|확실히|힘차게|크게|강하게|어느새|벌써|쭉|줄곧|꾸준히|마침내|결국)\\s*)*';
+  const addMaRule = (n, q) => {
+    const isUp = /^(돌파|상향|뚫|넘|위에|위로|위|상회)$/.test(q);
+    const isDown = /^(아래에|아래로|아래|밑으로|밑|하회|이탈)$/.test(q);
+    const isNear = /^(근처|부근|닿|지지|가까|붙|터치)$/.test(q);
+    const isBreak = /^(돌파|상향|뚫|넘)$/.test(q);
+    if (n === 240) {
+      if (isBreak) add(/최근\s*5\s*일|5\s*일\s*내|며칠\s*(?:내|안)|이번\s*주|5\s*일간|최근\s*며칠/.test(work) ? 'breakMa240_5d' : 'breakMa240', '==', 1);
+      else if (isUp) add('aboveMa240', '==', 1);
+      else if (isDown) add('aboveMa240', '==', 0);
+      else if (isNear) { add('closeVsMa240', '>=', -3); add('closeVsMa240', '<=', 3); }
+      return true;
+    }
+    if (n === 20) {
+      if (isUp) add('aboveMa20', '==', 1); else if (isDown) add('aboveMa20', '==', 0);
+      else if (isNear) { add('closeVsMa20', '>=', -3); add('closeVsMa20', '<=', 3); }
+      return true;
+    }
+    if (n === 60) {
+      if (isUp) add('aboveMa60', '==', 1); else if (isDown) add('aboveMa60', '==', 0);
+      else if (isNear) { add('closeVsMa60', '>=', -3); add('closeVsMa60', '<=', 3); }
+      return true;
+    }
+    if (n === 5 || n === 120) {
+      const key = n === 5 ? 'closeVsMa5' : 'closeVsMa120';
+      if (isUp) add(key, '>', 0); else if (isDown) add(key, '<', 0);
+      else if (isNear) { add(key, '>=', -3); add(key, '<=', 3); }
+      return true;
+    }
+    return false;
+  };
+  {
+    const reCross = new RegExp(MA_TOK_SRC + '\\s*(?:이|가|은|는|도)?\\s*(?:보다\\s*)?' + MA_TOK_SRC + '\\s*(?:보다|을|를|에|의|께)?\\s*(위에|위로|위|아래에|아래로|아래|밑으로|밑|상회|하회|돌파|이탈|넘어|넘|>|<)', 'i');
+    const m = reCross.exec(work);
+    if (m) {
+      const a = Number(m[1]), b = Number(m[2]);
+      const q = m[3];
+      const up = /위|상회|돌파|넘|>/.test(q) && !/아래|밑|하회|이탈|</.test(q);
+      let fld = null, dir = 0;
+      if (a === 5 && b === 20) { fld = 'ma5OverMa20'; dir = 1; }
+      else if (a === 20 && b === 5) { fld = 'ma5OverMa20'; dir = -1; }
+      else if (a === 20 && b === 60) { fld = 'ma20OverMa60'; dir = 1; }
+      else if (a === 60 && b === 20) { fld = 'ma20OverMa60'; dir = -1; }
+      if (fld) { add(fld, '==', (dir === 1) === up ? 1 : 0); blankAt(m.index, m[0].length); }
+      else unsupported.push({ phrase: text, label: `${a}일선·${b}일선 비교 (5일선·20일선, 20일선·60일선 비교만 지원)` });
+    }
+  }
+
+  /* 5) 이동평균선 하나 + 위치·돌파: "240일선 돌파", "20일선 위", "120일선 아래" */
+  {
+    let guard = 0, from = 0;
+    while (guard++ < 6) {
+      const reSingle = new RegExp(MA_TOK_SRC, 'ig');
+      reSingle.lastIndex = from;
+      const m = reSingle.exec(work);
+      if (!m) break;
+      const n = Number(m[1]);
+      const after = work.slice(m.index + m[0].length, m.index + m[0].length + 22);
+      const qm = new RegExp('^' + MA_NUM_RE + MA_Q_WORD).exec(after);
+      if (!qm) { from = m.index + m[0].length; continue; }
+      if (addMaRule(n, qm[1])) {
+        blankAt(m.index, m[0].length + qm[0].length);
+        from = 0;
+      } else {
+        unsupported.push({ phrase: text, label: `${n}일선 (지원: 5·20·60·120·240일선)` });
+        blankAt(m.index, m[0].length);
+        from = 0;
+      }
+    }
+  }
+
+  /* 6) 장기 이평선: "장기 이평선 돌파", "1년선 돌파" → 240일선 */
+  {
+    let guard = 0, from = 0;
+    while (guard++ < 4) {
+      const reLong = /(?:장기|중장기)\s*(?:이동\s*평균(?:선)?|이평선?|선)|(?:1년|연|반년)\s*(?:이동\s*평균(?:선)?|이평선?|선)/g;
+      reLong.lastIndex = from;
+      const m = reLong.exec(work);
+      if (!m) break;
+      const after = work.slice(m.index + m[0].length, m.index + m[0].length + 22);
+      const qm = new RegExp('^' + MA_NUM_RE + MA_Q_WORD).exec(after);
+      if (!qm) { from = m.index + m[0].length; continue; }
+      addMaRule(240, qm[1]);
+      blankAt(m.index, m[0].length + qm[0].length);
+      from = 0;
+    }
+  }
+
+  /* 7) 정배열·역배열·골든크로스·데드크로스 */
+  if (/역\s*배열/.test(work)) { add('maAligned', '==', 0); blankRe(/역\s*배열/); }
+  else if (/정\s*배열/.test(work)) { add('maAligned', '==', 1); blankRe(/정\s*배열/); }
+  if (/골든\s*크로스/.test(work)) { add('goldenCross', '==', 1); blankRe(/골든\s*크로스/); }
+  if (/데드\s*크로스/.test(work)) { add('deadCross', '==', 1); blankRe(/데드\s*크로스/); }
+
+  /* 8) RSI 구어 표현: 과열/과매수 → 70 이상, 과매도/많이 빠진 → 35 이하 */
+  if (/과매수|과열(?:권)?/.test(work)) { add('rsi14', '>=', 70); blankRe(/과매수|과열(?:권)?/); }
+  if (/과매도|침체|낙폭\s*과대|투매|많이\s*(?:빠[진졌]|떨어[진졌]|하락)/.test(work)) {
+    add('rsi14', '<=', 35);
+    blankRe(/과매도|침체|낙폭\s*과대|투매|많이\s*(?:빠[진졌]|떨어[진졌]|하락)/);
+  }
+
+  /* 9) 52주 고점 대비 (신고가 근처 · 고점 대비 N% 빠진 등) */
+  {
+    const HI_RE = /(?:(?:52\s*주|최근\s*1년|1년)\s*(?:고점|최고가?|최고|신고가)|고점|신고가|최고가|최고점)(?:\s*(?:에서|대비|비교|비|까지|근처|부근|권|돌파|경신|근접|터치))?/;
+    const hm = HI_RE.exec(work);
+    if (hm) {
+      const rest = work.slice(0, hm.index) + ' '.repeat(hm[0].length) + work.slice(hm.index + hm[0].length);
+      const ex = nlExpr(rest);
+      if (ex && ex.type === 'range') {
+        add('pctFrom52wHigh', '>=', Math.min(ex.a.val, ex.b.val));
+        add('pctFrom52wHigh', '<=', Math.max(ex.a.val, ex.b.val));
+        blankAt(hm.index, hm[0].length); blankRaw(ex.raw);
+      } else if (ex) {
+        const tstart = ex.index + ex.raw.length;
+        const tail = rest.slice(tstart, tstart + 14);
+        const head = rest.slice(0, ex.index);
+        const isWithin = /이내|이하|미만/.test(ex.cmp || '') || /^\s*(?:이내|안|까지|근처|부근|가까)/.test(tail);
+        const isDrop = /빠[진졌]|떨어[진졌]|하락|내[린렸]|조정|낮/.test(tail) || /하락|낙폭/.test(head);
+        if (ex.val < 0) add('pctFrom52wHigh', (ex.op === '<' || ex.op === '<=') && !isWithin ? ex.op : '>=', ex.val);
+        else if (isDrop) add('pctFrom52wHigh', '<=', -Math.abs(ex.val));
+        else add('pctFrom52wHigh', '>=', -Math.abs(ex.val));
+        blankAt(hm.index, hm[0].length); blankRaw(ex.raw);
+        if (isDrop) {
+          const tm = /^\s*(?:(?:이상|이하|넘게|넘는|정도|쯤|가량)\s*)?(빠[진졌]\S*|떨어[진졌]\S*|하락\S*|내[린렸]\S*|조정\S*)/.exec(tail);
+          if (tm) blankAt(tstart + tm[0].length - tm[1].length, tm[1].length);
+        }
+      } else {
+        const phrase = hm[0] + ' ' + work.slice(hm.index + hm[0].length, hm.index + hm[0].length + 12);
+        if (/돌파|경신/.test(phrase) && !/근처|부근|가까|근접|권|눈앞|코앞|터치|임박/.test(phrase)) add('pctFrom52wHigh', '>=', 0);
+        else add('pctFrom52wHigh', '>=', -5);
+        blankAt(hm.index, hm[0].length);
+      }
+    }
+  }
+
+  /* 10) 52주 저점 대비 · 바닥권 */
+  {
+    const LO_RE = /(?:(?:52\s*주|최근\s*1년|1년)\s*(?:저점|최저가?|최저|신저가)|저점|신저가|최저가|최저점|바닥권|바닥\s*(?:근처|부근|권|주|종목))(?:\s*(?:에서|대비|비교|비|까지|근처|부근|권|돌파|이탈|반등|근접|터치))?/;
+    const lm = LO_RE.exec(work);
+    if (lm) {
+      const rest = work.slice(0, lm.index) + ' '.repeat(lm[0].length) + work.slice(lm.index + lm[0].length);
+      const ex = nlExpr(rest);
+      if (ex && ex.type === 'range') {
+        add('pctFrom52wLow', '>=', Math.min(ex.a.val, ex.b.val));
+        add('pctFrom52wLow', '<=', Math.max(ex.a.val, ex.b.val));
+        blankAt(lm.index, lm[0].length); blankRaw(ex.raw);
+      } else if (ex) {
+        const tstart = ex.index + ex.raw.length;
+        const tail = rest.slice(tstart, tstart + 12);
+        const cmp = ex.cmp || '';
+        const upTail = /^\s*(?:(?:이상|이하|넘게|넘는|정도|쯤|가량)\s*)?(올라\S*|상승\S*|반등\S*|벗어\S*|뛰\S*)/.exec(tail);
+        let op;
+        if (/이내|이하|미만|안|근처|부근|가까|아래|밑/.test(cmp)) op = ex.op === '<' ? '<' : '<=';
+        else if (/이상|위|초과|넘|상회/.test(cmp)) op = ex.op === '>' ? '>' : '>=';
+        else if (upTail) op = '>=';
+        else op = '<=';
+        add('pctFrom52wLow', op, Math.abs(ex.val));
+        blankAt(lm.index, lm[0].length); blankRaw(ex.raw);
+        if (upTail) blankAt(tstart + upTail[0].length - upTail[1].length, upTail[1].length);
+      } else {
+        add('pctFrom52wLow', '<=', 15);
+        blankAt(lm.index, lm[0].length);
+      }
+    }
+  }
+
+  /* 11) PER */
+  {
+    const PER_RE = /per|주가\s*수익\s*비율/i;
+    if (PER_RE.test(work)) {
+      const rest = work.replace(/per|주가\s*수익\s*비율/ig, ' ');
+      const ex = nlExpr(rest);
+      if (ex && ex.type === 'range') { add('per', '>=', Math.min(ex.a.val, ex.b.val)); add('per', '<=', Math.max(ex.a.val, ex.b.val)); blankRe(PER_RE); blankRaw(ex.raw); }
+      else if (ex) { add('per', ex.op && ex.op !== '==' ? ex.op : '<=', ex.val); blankRe(PER_RE); blankRaw(ex.raw); }
+      else if (/저평가|싼|저렴|가성비|낮/.test(work)) { add('per', '<=', 10); blankRe(/저평가|싼\s*편|싼|저렴|가성비|낮(?:은|게|아서)?/); blankRe(PER_RE); }
+      else unsupported.push({ phrase: text, label: 'PER (수치를 함께 적어 주세요)' });
+    }
+  }
+
+  /* 12) PBR */
+  {
+    const PBR_RE = /pbr|주가\s*순자산\s*비율|주가\s*장부가치\s*비율/i;
+    if (PBR_RE.test(work)) {
+      const rest = work.replace(/pbr|주가\s*순자산\s*비율|주가\s*장부가치\s*비율/ig, ' ');
+      const ex = nlExpr(rest);
+      if (ex && ex.type === 'range') { add('pbr', '>=', Math.min(ex.a.val, ex.b.val)); add('pbr', '<=', Math.max(ex.a.val, ex.b.val)); blankRe(PBR_RE); blankRaw(ex.raw); }
+      else if (ex) { add('pbr', ex.op && ex.op !== '==' ? ex.op : '<=', ex.val); blankRe(PBR_RE); blankRaw(ex.raw); }
+      else if (/낮|싼|저|1\s*배\s*(?:이하|미만)?/.test(rest)) { add('pbr', '<=', 1); blankRe(PBR_RE); }
+      else unsupported.push({ phrase: text, label: 'PBR (수치를 함께 적어 주세요)' });
+    }
+  }
+
+  /* 13) 저평가 (PER·PBR 수치가 따로 없을 때만) */
+  if (/저평가|싼\s*편|저렴|가성비/.test(work) && !rules.some((r) => r.field === 'per' || r.field === 'pbr')) {
+    add('per', '<=', 10);
+    blankRe(/저평가|싼\s*편|저렴|가성비/);
+  }
+
+  /* 14) 배당수익률 */
+  {
+    const DIV_RE = /배당\s*(?:수익률|률|금)?|dividend/i;
+    if (DIV_RE.test(work)) {
+      const rest = work.replace(/배당\s*(?:수익률|률|금)?|dividend/ig, ' ');
+      const ex = nlExpr(rest);
+      if (ex && ex.type === 'range') { add('dividendYield', '>=', Math.min(ex.a.val, ex.b.val)); add('dividendYield', '<=', Math.max(ex.a.val, ex.b.val)); blankRe(DIV_RE); blankRaw(ex.raw); }
+      else if (ex) { add('dividendYield', ex.op && ex.op !== '==' ? ex.op : '>=', ex.val); blankRe(DIV_RE); blankRaw(ex.raw); }
+      else if (/고배당|배당주|배당\s*(?:많|많이|잘|높|풍|을\s*주|이\s*많|꼬박|꾸준)|배당\s*수익률이?\s*(?:높|좋)/.test(work)) {
+        add('dividendYield', '>=', 3);
+        blankRe(/고배당|배당주|배당\s*(?:많|많이|잘|높|풍|을\s*주|이\s*많|꼬박|꾸준)|배당\s*수익률이?\s*(?:높|좋)/);
+      }
+    }
+  }
+
+  /* 15) 외국인 소진율 · 수급은 미지원 */
+  if (/외국인\s*(?:순매수|매수)|외인\s*순매수|기관\s*(?:순매수|매수|매도)|수급/.test(work) && !/소진율|지분율/.test(work)) {
+    unsupported.push({ phrase: text, label: '수급 (외국인·기관 순매수 데이터는 없어요)' });
+    work = ' '.repeat(work.length);
+  } else if (/외국인|외인|foreign/i.test(work)) {
+    const F_RE = /외국인\s*(?:소진율|지분율|비율|지분)?|외인\s*(?:소진율|지분율|비율|지분)?|foreign(?:\s*(?:rate|ownership))?/i;
+    const rest = work.replace(F_RE, ' ');
+    const ex = nlExpr(rest);
+    if (ex && ex.type === 'range') { add('foreignRate', '>=', Math.min(ex.a.val, ex.b.val)); add('foreignRate', '<=', Math.max(ex.a.val, ex.b.val)); blankRe(F_RE); blankRaw(ex.raw); }
+    else if (ex) { add('foreignRate', ex.op && ex.op !== '==' ? ex.op : '>=', ex.val); blankRe(F_RE); blankRaw(ex.raw); }
+    else if (/많|높|꾸준/.test(work)) { add('foreignRate', '>=', 30); blankRe(F_RE); }
+  }
+
+  /* 16) 시가총액 */
+  {
+    const CAP_RE = /시가\s*총액|시총액?|마켓\s*캡|market\s*cap|기업\s*규모|덩치|몸집|대형주|중형주|소형주|우량주/i;
+    if (CAP_RE.test(work)) {
+      const TRIG = /시가\s*총액|시총액?|마켓\s*캡|market\s*cap|기업\s*규모|덩치|몸집|대형주|중형주|소형주|우량주/ig;
+      const rest = work.replace(TRIG, ' ');
+      const ex = nlExpr(rest);
+      if (ex) {
+        const toEok = (v, u) => (u === '조' || u === '조원') ? v * 10000 : v;
+        if (ex.type === 'range') {
+          let a = ex.a.val, b = ex.b.val;
+          const ua = ex.a.unit, ub = ex.b.unit;
+          if (ua === '조' || ua === '조원') a *= 10000;
+          if (ub === '조' || ub === '조원') b *= 10000;
+          else if ((ub === '' || ub === '억' || ub === '억원') && (ua === '조' || ua === '조원')) b *= 10000;
+          add('marketCap', '>=', Math.min(a, b)); add('marketCap', '<=', Math.max(a, b));
+        } else {
+          add('marketCap', ex.op && ex.op !== '==' ? ex.op : '>=', toEok(ex.val, ex.unit));
+        }
+        blankRe(TRIG); blankRaw(ex.raw);
+      } else {
+        if (/중형주/.test(work)) { add('marketCap', '>=', 10000); add('marketCap', '<=', 50000); }
+        else if (/대형주/.test(work)) add('marketCap', '>=', 50000);
+        else if (/소형주/.test(work)) add('marketCap', '<', 10000);
+        else if (/우량주/.test(work)) add('marketCap', '>=', 10000);
+        blankRe(TRIG);
+      }
+    }
+  }
+
+  /* 17) 종가·주가 */
+  {
+    const PX_RE = /종가|주가|현재가|가격|주당\s*가격|시세|동전주|저가주/i;
+    if (PX_RE.test(work)) {
+      if (/동전주/.test(work)) { add('close', '<=', 1000); blankRe(/동전주/); }
+      const TRIG = /종가|주가|현재가|가격|주당\s*가격|시세|저가주/ig;
+      const rest = work.replace(TRIG, ' ');
+      const ex = nlExpr(rest);
+      if (ex && (!ex.unit || /원|만|천/.test(ex.unit))) {
+        const mkWon = (v, u) => (u === '만원' || u === '만') ? v * 10000 : (u === '천원' ? v * 1000 : (u === '' ? (v < 1000 ? v * 10000 : v) : v));
+        if (ex.type === 'range') {
+          const ua = ex.a.unit || ex.b.unit, ub = ex.b.unit || ex.a.unit;
+          add('close', '>=', Math.min(mkWon(ex.a.val, ua), mkWon(ex.b.val, ub)));
+          add('close', '<=', Math.max(mkWon(ex.a.val, ua), mkWon(ex.b.val, ub)));
+        } else {
+          add('close', ex.op && ex.op !== '==' ? ex.op : '<=', mkWon(ex.val, ex.unit));
+        }
+        blankRe(TRIG); blankRaw(ex.raw);
+      }
+    }
+  }
+
+  /* 18) 거래량 배수 */
+  {
+    const VOL_TRIG = /거래량|거래\s*량|볼륨|평소\s*보다|평균\s*(?:대비|보다)|거래\s*(?:가|도|는|를)?\s*(?:터(?:지|진|졌)|폭발|급증|많|활발)/;
+    if (VOL_TRIG.test(work)) {
+      if (/\d\s*(?:만|천|백만|억)?\s*주/.test(work)) {
+        unsupported.push({ phrase: text, label: '거래량 주 수 (이 사이트는 20일 평균 대비 배수로만 비교해요)' });
+        work = ' '.repeat(work.length);
+      } else {
+        const VTRIG = /거래량|거래\s*량|볼륨|평소\s*보다|평균\s*(?:대비|보다)|거래\s*(?:가|도|는|를)?/ig;
+        const rest = work.replace(VTRIG, ' ');
+        const ex = nlExpr(rest);
+        if (ex && (ex.unit === '배' || ex.op || ex.unit === '')) {
+          if (ex.type === 'range') { add('volRatio20', '>=', Math.min(ex.a.val, ex.b.val)); add('volRatio20', '<=', Math.max(ex.a.val, ex.b.val)); }
+          else add('volRatio20', ex.op && ex.op !== '==' ? ex.op : '>=', ex.val);
+          blankRe(VTRIG); blankRaw(ex.raw);
+        } else if (/터(?:지|진|졌)|폭발|급증|많|활발|불|쏟아|증가/.test(work)) {
+          add('volRatio20', '>=', 2); blankRe(VTRIG);
+        } else if (!ex) {
+          unsupported.push({ phrase: text, label: '거래량 (배수나 "터진" 같은 표현을 함께 적어 주세요)' });
+        }
+      }
+    }
+  }
+
+  /* 19) 등락률 (오늘·5일·20일) */
+  {
+    const periodField = /(?:5\s*일|5\s*거래일|일주일|1\s*주일|한\s*주일?|최근\s*5\s*(?:일|거래일))/.test(work) ? 'chg5d'
+      : /(?:20\s*일|20\s*거래일|한\s*달|1\s*개월|월간|최근\s*(?:한\s*달|1\s*개월|20일))/.test(work) ? 'chg20d' : 'chg1d';
+    const UP_W = /오른|상승|올랐|올라|반등|상승세|강세|양전|상승전환|뛰|높|급등/;
+    const DOWN_W = /빠[진졌]|하락|떨어[진졌]|내[린렸]|낮|급락|약세|음전|조정/;
+    const PAST_W = /어제|까지|그동안|그간|작년|예전|지난\s*주|지난달|얼마\s*전/;
+    const ex = nlExpr(work);
+    let numeric = false;
+    const pct = !!(ex && (ex.unit === '%' || ex.unit === '퍼센트'));
+    const rateWord = /등락률|등락|상승률|하락률|전일\s*대비|전일보다|어제보다|오늘|당일/.test(work);
+    if (ex && (pct || rateWord)) {
+      const tstart = ex.index + ex.raw.length;
+      const tail = work.slice(tstart, tstart + 14);
+      const head = work.slice(Math.max(0, ex.index - 14), ex.index);
+      const upCtx = UP_W.test(tail) || /상승|오른|반등|올랐|강세/.test(head) || /오늘|당일|전일\s*대비|전일보다|어제보다|상승률/.test(work);
+      const downCtx = DOWN_W.test(tail) || /하락률|낙폭|하락\s*폭|떨어진\s*폭/.test(head);
+      const ctx = upCtx || downCtx || rateWord;
+      if (ctx) {
+        if (ex.type === 'range') {
+          const lo = Math.min(ex.a.val, ex.b.val), hi = Math.max(ex.a.val, ex.b.val);
+          add(periodField, '>=', lo); add(periodField, '<=', hi);
+        } else if (ex.val > 0 && downCtx && !UP_W.test(tail)) {
+          if (ex.op === '<=' || ex.op === '<' || !ex.op) add(periodField, '>=', -ex.val);
+          else add(periodField, ex.op === '>' ? '<' : '<=', -ex.val);
+        } else if (ex.val < 0) {
+          add(periodField, ex.op && ex.op !== '==' ? ex.op : '<=', ex.val);
+        } else if (ex.val === 0) {
+          add(periodField, ex.op && ex.op !== '==' ? ex.op : '>=', 0);
+        } else {
+          add(periodField, ex.op && ex.op !== '==' ? ex.op : '>=', ex.val);
+        }
+        numeric = true;
+        blankRaw(ex.raw);
+      }
+    }
+    if (!numeric) {
+      const cleaned = work.replace(/올라오[는던올]|올라가[는던]|떠오르[는던]/g, ' ');
+      if (/보합권?|횡보|제자리/.test(cleaned)) { add(periodField, '>=', -1); add(periodField, '<=', 1); blankRe(/보합권?|횡보|제자리/); }
+      else if (/급등/.test(cleaned)) { add(periodField, '>=', 5); blankRe(/급등(?:주|한|했|세|중)?/); }
+      else if (/급락/.test(cleaned)) { add(periodField, '<=', -5); blankRe(/급락(?:주|한|했|세|중)?/); }
+      else if (DOWN_W.test(cleaned) && !UP_W.test(cleaned)) {
+        if (!PAST_W.test(cleaned)) { add(periodField, '<', 0); blankRe(/[^\s]+/g); }
+      } else if (UP_W.test(cleaned)) {
+        add(periodField, '>', 0);
+      }
+    }
+  }
+
+  /* 20) 금액만 덩그러니 있는 경우: "1조 이상", "10만원 이하" */
+  if (!rules.length && !unsupported.length) {
+    const ex = nlExpr(work);
+    if (ex) {
+      const u = ex.unit || (ex.a && ex.a.unit) || (ex.b && ex.b.unit) || '';
+      if (u === '조' || u === '조원' || u === '억' || u === '억원') {
+        const toEok = (v, uu) => (uu === '조' || uu === '조원') ? v * 10000 : v;
+        if (ex.type === 'range') {
+          add('marketCap', '>=', Math.min(toEok(ex.a.val, ex.a.unit || u), toEok(ex.b.val, ex.b.unit || ex.a.unit || u)));
+          add('marketCap', '<=', Math.max(toEok(ex.a.val, ex.a.unit || u), toEok(ex.b.val, ex.b.unit || ex.a.unit || u)));
+        } else add('marketCap', ex.op && ex.op !== '==' ? ex.op : '>=', toEok(ex.val, u));
+      } else if (u === '만원' || u === '만' || u === '천원' || u === '원') {
+        const mkWon = (v, uu) => (uu === '만원' || uu === '만') ? v * 10000 : (uu === '천원' ? v * 1000 : v);
+        if (ex.type === 'range') {
+          add('close', '>=', Math.min(mkWon(ex.a.val, ex.a.unit || u), mkWon(ex.b.val, ex.b.unit || ex.a.unit || u)));
+          add('close', '<=', Math.max(mkWon(ex.a.val, ex.a.unit || u), mkWon(ex.b.val, ex.b.unit || ex.a.unit || u)));
+        } else add('close', ex.op && ex.op !== '==' ? ex.op : '<=', mkWon(ex.val, u));
+      }
+    }
+  }
+
+  /* 21) 지원하지 않는(데이터 없는) 항목 — 원문 기준으로 찾아 솔직하게 알린다 */
+  {
+    let hit = 0;
+    for (const [re, label] of NL_UNSUPPORTED) {
+      if (re.test(text)) { unsupported.push({ phrase: text, label }); hit++; if (hit >= 3) break; }
+    }
+  }
+
+  return { rules, unsupported, text };
+}
+
+function nlAnalyze(raw) {
+  const clauses = nlToClauses(raw);
+  const flat = [];
+  const unsup = [];
+  for (const c of clauses) {
+    const out = nlAnalyzeClause(c.text);
+    let rs = out.rules;
+    if (c.neg && rs.length) {
+      const nr = [];
+      for (const r of rs) {
+        const t = nlNegateRule(r);
+        if (t) nr.push(t);
+        else unsup.push({ phrase: out.text, label: '부정 표현을 조건으로 바꾸기 어려워요' });
+      }
+      rs = nr;
+    }
+    flat.push(...rs);
+    unsup.push(...out.unsupported);
+    if (!rs.length && !out.unsupported.length && nlLooksLikeCondition(c.text)) unsup.push({ phrase: c.text, label: '' });
+  }
+  const rules = nlMergeAll(flat);
+  const seen = new Set();
+  const unsupported = [];
+  for (const u of unsup) {
+    const k = String(u.phrase || '').replace(/\s+/g, ' ').trim();
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    unsupported.push({ phrase: k.length > 90 ? k.slice(0, 88) + '…' : k, label: u.label || '' });
+  }
+  return { rules, unsupported };
+}
+
+/* 분석 결과를 기존 조건식 규칙 배열에 반영(같은 방향이면 더 엄격하게 조정) */
+function mergeRulesInto(list, incoming) {
+  const added = [], tightened = [], skipped = [];
+  for (const r of incoming) {
+    let done = false;
+    const f = FIELD_MAP[r.field];
+    for (let i = 0; i < list.length; i++) {
+      const ex = list[i];
+      if (ex.field !== r.field) continue;
+      if (f && f.type === 'bool') {
+        if (Number(ex.value) === Number(r.value)) { skipped.push(r); done = true; }
+        break;
+      }
+      const t = nlTighten(ex, r);
+      if (t) {
+        done = true;
+        if (t === r) { list[i] = { field: r.field, op: r.op, value: r.value }; tightened.push(r); }
+        else skipped.push(r);
+        break;
+      }
+    }
+    if (!done) { list.push({ field: r.field, op: r.op, value: r.value }); added.push(r); }
+  }
+  return { added, tightened, skipped };
+}
+
+function renderQuickExamples() {
+  const box = $('#quickExamples');
+  if (!box) return;
+  box.innerHTML = '<span class="qe-label">예시 문장</span>' + NL_EXAMPLES.map((ex, i) =>
+    `<button type="button" class="qe-chip" data-example-idx="${i}" title="${esc(ex.text)}">${esc(ex.label)}</button>`).join('');
+}
+
+function nlAutoSize() {
+  const ta = $('#quickRuleInput');
+  if (!ta) return;
+  ta.style.height = 'auto';
+  const h = Math.min(Math.max(ta.scrollHeight, 78), 260);
+  ta.style.height = h + 'px';
+}
+
+function nlAnalyzeFromInput(mode) {
   const inp = $('#quickRuleInput');
   const msg = $('#quickRuleMsg');
-  const { ok, bad } = parseQuickRules(inp.value);
-  if (ok.length) {
-    state.builderRules.push(...ok);
-    renderRules();
-    updateBuilderPreview();
-    inp.value = '';
-    msg.className = 'quick-add-msg ok';
-    msg.textContent = `추가됨: ${ok.map(ruleText).join(', ')}` + (bad.length ? ` · 못 읽음: ${bad.join(', ')}` : '');
-  } else {
+  const box = $('#quickAnalysis');
+  if (!inp || !box) return;
+  const raw = inp.value || '';
+  if (!raw.trim()) {
     msg.className = 'quick-add-msg err';
-    msg.textContent = `인식하지 못했어요: ${bad.join(', ')}`;
+    msg.textContent = '분석할 문장을 먼저 입력해 주세요 (예시 문장을 눌러도 됩니다)';
+    inp.focus();
+    return;
   }
+  const res = nlAnalyze(raw);
+  box.hidden = false;
+  const titleEl = $('#quickAnalysisTitle');
+  const cntEl = $('#quickAnalysisCount');
+  const footEl = $('#quickAnalysisFoot');
+  $('#quickAnalysisRules').innerHTML = res.rules.length
+    ? res.rules.map((r) => `<span class="nl-chip" title="원문: ${esc(r.src || '')}">${esc(ruleText(r))}</span>`).join('')
+    : '<span class="muted nl-none">조건으로 바꿀 수 있는 표현을 찾지 못했어요</span>';
+  const unsEl = $('#quickAnalysisUnsupported');
+  if (res.unsupported.length) {
+    unsEl.hidden = false;
+    unsEl.innerHTML = '<div class="nl-u-title">⚠️ 아직 지원하지 않는 항목이라 건너뛰었어요</div><div class="nl-chips">'
+      + res.unsupported.map((u) => `<span class="nl-chip skip" title="${esc(u.label || '이 사이트 데이터에 없는 항목')}">${esc(u.phrase)}</span>`).join('') + '</div>';
+  } else {
+    unsEl.hidden = true;
+    unsEl.innerHTML = '';
+  }
+  const onlyCount = (state.data && res.rules.length)
+    ? state.data.stocks.filter((s) => evalFormula(s, { logic: 'AND', rules: res.rules })).length : null;
+  cntEl.textContent = (res.rules.length && onlyCount != null) ? `이 조건만: ${onlyCount}종목` : '';
+
+  if (!res.rules.length) {
+    titleEl.textContent = '분석 결과';
+    footEl.textContent = '';
+    msg.className = 'quick-add-msg err';
+    msg.textContent = res.unsupported.length
+      ? '조건으로 반영된 항목이 없어요 — 아래 건너뛴 항목을 확인해 주세요'
+      : '조건을 찾지 못했어요 · 예시 문장을 눌러 어떻게 쓰는지 볼 수 있어요';
+    return;
+  }
+  if (mode !== 'append') state.builderRules = [];
+  const { added, tightened, skipped } = mergeRulesInto(state.builderRules, res.rules);
+  renderRules();
+  updateBuilderPreview();
+  titleEl.textContent = mode === 'append' ? '인식된 조건 (기존 조건에 이어 붙이기)' : '인식된 조건 (이 문장으로 조건식 만들기)';
+  const parts = [];
+  if (added.length) parts.push(`${added.length}개 조건 추가`);
+  if (tightened.length) parts.push(`${tightened.length}개 조건 더 엄격하게 조정`);
+  if (skipped.length) parts.push(`${skipped.length}개는 이미 같은 조건이라 그대로`);
+  msg.className = 'quick-add-msg ok';
+  msg.textContent = `분석 완료 — ${parts.join(' · ') || '변경 없음'}` + (res.unsupported.length ? ` · 건너뛴 항목 ${res.unsupported.length}개` : '');
+  const total = state.data ? state.data.stocks.filter((s) => evalFormula(s, { logic: state.builderLogic, rules: state.builderRules })).length : null;
+  footEl.textContent = `조건식 행에 반영됨 · 현재 조건식 ${state.builderRules.length}개 · ${total == null ? '-' : total}종목 일치`;
 }
 
 function updateBuilderPreview() {
@@ -2685,10 +3430,24 @@ function bindEvents() {
     renderRules();
     updateBuilderPreview();
   });
-  $('#btnQuickAdd').addEventListener('click', addQuickRules);
-  $('#quickRuleInput').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); addQuickRules(); }
+  renderQuickExamples();
+  $('#btnQuickAdd').addEventListener('click', () => nlAnalyzeFromInput('replace'));
+  $('#btnQuickAddAppend').addEventListener('click', () => nlAnalyzeFromInput('append'));
+  $('#quickExamples').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-example-idx]');
+    if (!b) return;
+    const ex = NL_EXAMPLES[Number(b.dataset.exampleIdx)];
+    if (!ex) return;
+    const inp = $('#quickRuleInput');
+    inp.value = ex.text;
+    nlAutoSize();
+    nlAnalyzeFromInput('replace');
+    inp.focus();
   });
+  $('#quickRuleInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); nlAnalyzeFromInput('replace'); }
+  });
+  $('#quickRuleInput').addEventListener('input', nlAutoSize);
   $('#ruleList').addEventListener('click', (e) => {
     const del = e.target.closest('.rule-del');
     if (!del) return;
@@ -3002,6 +3761,29 @@ function enrichDerived(stocks) {
     return sum / n;
   };
   for (const s of stocks) {
+    // 시장 구분 · 볼린저 밴드 내 위치 · 단기 이평 비교 · 데드크로스 · MACD 크로스 (자연어 조건용 파생값)
+    s.isKospi = s.market === 'KOSPI';
+    s.isKosdaq = s.market === 'KOSDAQ';
+    s.bbPos = (s.bbUpper != null && s.bbLower != null && s.bbUpper > s.bbLower && s.close != null)
+      ? Number((((s.close - s.bbLower) / (s.bbUpper - s.bbLower)) * 100).toFixed(1)) : null;
+    s.ma5OverMa20 = (s.ma5 != null && s.ma20 != null) ? s.ma5 > s.ma20 : false;
+    s.ma20OverMa60 = (s.ma20 != null && s.ma60 != null) ? s.ma20 > s.ma60 : false;
+    s.deadCross = false; s.macdGoldenCross = false; s.macdDeadCross = false;
+    const closed = s.series && s.series.c;
+    if (Array.isArray(closed) && closed.length >= 40) {
+      const [, cc] = compactSeries(closed);
+      const sm5 = smaSeries(cc, 5), sm20 = smaSeries(cc, 20);
+      const li = cc.length - 1;
+      if (li >= 1 && sm5[li] != null && sm20[li] != null && sm5[li - 1] != null && sm20[li - 1] != null) {
+        s.deadCross = sm5[li] < sm20[li] && sm5[li - 1] >= sm20[li - 1];
+      }
+      const mh = macdSeries(cc).hist;
+      const hj = mh.length - 1;
+      if (hj >= 1 && mh[hj] != null && mh[hj - 1] != null) {
+        s.macdGoldenCross = mh[hj] > 0 && mh[hj - 1] <= 0;
+        s.macdDeadCross = mh[hj] < 0 && mh[hj - 1] >= 0;
+      }
+    }
     const closes = s.series && s.series.c;
     if (!Array.isArray(closes) || closes.length < 241) {
       s.ma240 = null; s.closeVsMa240 = null; s.aboveMa240 = false;
