@@ -337,6 +337,17 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 .fav-group-edit{ flex-basis:100%; display:flex; align-items:center; gap:6px; margin:2px 0 0; flex-wrap:wrap; }
 .fav-group-edit input{ flex:1; min-width:120px; height:36px; padding:0 10px; border:1px solid var(--border); border-radius:9px; background:var(--input-bg); color:var(--text); font-size:14px; }
 .fav-group-select{ height:30px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text); font-size:12.5px; font-weight:600; padding:0 6px; max-width:130px; }
+.fav-search-results{ display:flex; flex-direction:column; gap:6px; margin:0 0 12px; }
+.fsr-head{ font-size:12px; font-weight:700; color:var(--muted); padding:0 2px 2px; }
+.fsr-item{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:1px solid var(--border); background:var(--row-bg); border-radius:11px; padding:9px 11px; cursor:pointer; }
+.fsr-item:hover{ border-color:var(--accent); background:var(--accent-soft); }
+.fsr-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.fsr-name{ font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fsr-sub{ font-size:11.5px; color:var(--muted); }
+.fsr-right{ text-align:right; display:flex; flex-direction:column; gap:1px; }
+.fsr-price{ font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; }
+.fsr-pct{ font-size:12px; font-weight:700; }
+.fsr-plus{ flex:none; width:28px; height:28px; border-radius:50%; background:var(--accent-soft); color:var(--accent-strong); display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:16px; }
 .fav-list{ display:flex; flex-direction:column; gap:9px; }
 .fav-card{ border:1px solid var(--line); border-radius:14px; padding:12px; background:var(--row-bg); }
 .fav-top{ display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:baseline; }
@@ -686,7 +697,8 @@ input::placeholder{ color:var(--muted); opacity:.75; }
     <div class="panel">
       <div class="panel-title">⭐ 관심종목 <span class="hint" id="favCount"></span></div>
       <div class="fav-groups" id="favGroups"></div>
-      <input id="favSearch" class="gl-input" type="search" placeholder="관심종목 검색 (종목명·코드·메모)" autocomplete="off" aria-label="관심종목 검색">
+      <input id="favSearch" class="gl-input" type="search" placeholder="종목명·코드로 검색해서 추가 (예: 삼성전자, 005930)" autocomplete="off" aria-label="종목명·코드 검색해서 관심종목에 추가">
+      <div class="fav-search-results" id="favSearchResults" hidden></div>
       <div class="fav-list" id="favList"></div>
     </div>
   </section>
@@ -1932,12 +1944,46 @@ function renderFavGroups(codes) {
     if (inp) { inp.focus(); inp.select(); }
   }
 }
+function renderFavSearchResults(codes) {
+  const res = $('#favSearchResults');
+  if (!res) return;
+  const q = (state.favQuery || '').trim().toLowerCase();
+  if (!q) { res.hidden = true; res.innerHTML = ''; return; }
+  const favSet = new Set(codes);
+  const matches = (state.data.stocks || []).filter((st) => st.name.toLowerCase().includes(q) || String(st.code).includes(q));
+  const addable = matches.filter((st) => !favSet.has(st.code)).sort((a, b) => (b.marketCap ?? 0) - (a.marketCap ?? 0));
+  const inFav = matches.filter((st) => favSet.has(st.code)).length;
+  res.hidden = false;
+  if (!addable.length) {
+    res.innerHTML = matches.length
+      ? `<div class="fsr-head">‘${esc(state.favQuery.trim())}’ 검색 결과 ${matches.length}종목은 모두 이미 관심종목에 있어요 (아래 목록).</div>`
+      : `<div class="fsr-head">전체 ${(state.data.stocks || []).length}종목 중에 ‘${esc(state.favQuery.trim())}’에 맞는 종목이 없어요. 종목명이나 6자리 코드로 찾아보세요.</div>`;
+    return;
+  }
+  const gf = state.favGroupFilter || 'all';
+  const gname = gf !== 'all' && gf !== 'none' ? ((state.favGroups.find((g) => g.id === gf) || {}).name || '') : '';
+  res.innerHTML = `<div class="fsr-head">검색 결과 ${matches.length}종목${inFav ? ` (이미 등록 ${inFav})` : ''} — 누르면 관심종목에 추가${gname ? ` (‘${esc(gname)}’ 분류로)` : ''}</div>`
+    + addable.slice(0, 15).map((st) => `<button type="button" class="fsr-item" data-add-code="${esc(st.code)}">
+        <span class="fsr-main">
+          <span class="fsr-name">${esc(st.name)}</span>
+          <span class="fsr-sub">${esc(st.code)} · ${esc(st.market)} · 시총 ${fmtCap(st.marketCap)}</span>
+        </span>
+        <span class="fsr-right">
+          <span class="fsr-price">${fmtInt(st.close)}원</span>
+          <span class="fsr-pct ${chgClass(st.chg1d)}">${fmtPct(st.chg1d)}</span>
+        </span>
+        <span class="fsr-plus" aria-hidden="true">＋</span>
+      </button>`).join('')
+    + (addable.length > 15 ? `<div class="fsr-head">…외 ${addable.length - 15}종목 — 검색어를 더 입력해 좁혀 보세요.</div>` : '');
+}
+
 function renderFavorites() {
   const box = $('#favList');
   if (!state.data) return;
   const codes = Object.keys(state.favorites).filter((c) => state.byCode.has(c));
   $('#favCount').textContent = codes.length ? `${codes.length}종목` : '';
   renderFavGroups(codes);
+  renderFavSearchResults(codes);
   if (!codes.length) {
     box.innerHTML = '<div class="empty">아직 관심종목이 없습니다.<br>🔍 조건식 검색 결과나 📈 차트 화면에서 <b>☆ 관심종목 추가</b>를 눌러 저장해 보세요.<br>메모도 종목마다 남길 수 있습니다.</div>';
     return;
@@ -2325,6 +2371,20 @@ function bindEvents() {
   canvas.addEventListener('pointercancel', () => { if (state.chart.hover) { state.chart.hover = null; drawChart(); } });
 
   // ⭐ 관심종목
+  $('#favSearchResults').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-add-code]');
+    if (!b) return;
+    const code = b.dataset.addCode;
+    const st = state.byCode.get(code);
+    if (!st || state.favorites[code]) return;
+    const gf = state.favGroupFilter || 'all';
+    const group = gf !== 'all' && gf !== 'none' && state.favGroups.some((g) => g.id === gf) ? gf : '';
+    state.favorites[code] = { memo: '', group, addedAt: new Date().toISOString() };
+    persistFavorites();
+    renderFavorites();
+    const g = group ? state.favGroups.find((x) => x.id === group) : null;
+    toast(`${st.name}을(를) 관심종목에 추가했습니다${g ? ` (‘${g.name}’)` : ''}`);
+  });
   $('#favList').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-action]');
     if (!b) return;
