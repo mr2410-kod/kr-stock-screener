@@ -327,6 +327,16 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 .chart-hint{ font-size:11.5px; color:var(--muted); margin-top:8px; }
 
 /* ───────────────────────── ⭐ 관심종목 ───────────────────────── */
+.fav-groups{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:2px 0 10px; }
+.fav-groups .fg-chip{ border:1px solid var(--border); background:var(--chip); color:var(--text); border-radius:999px; padding:6px 11px; font-size:12.5px; font-weight:700; cursor:pointer; }
+.fav-groups .fg-chip.active{ background:var(--accent-soft); color:var(--accent-strong); border-color:var(--accent); }
+.fav-groups .fg-chip .cnt{ color:var(--muted); font-weight:600; margin-left:3px; }
+.fav-groups .fg-chip.add{ border-style:dashed; color:var(--accent-strong); background:transparent; }
+.fav-groups .fg-chip.mini{ padding:5px 9px; font-size:12px; }
+.fav-groups .fg-chip.danger{ color:var(--danger); border-color:var(--danger); background:transparent; }
+.fav-group-edit{ flex-basis:100%; display:flex; align-items:center; gap:6px; margin:2px 0 0; flex-wrap:wrap; }
+.fav-group-edit input{ flex:1; min-width:120px; height:36px; padding:0 10px; border:1px solid var(--border); border-radius:9px; background:var(--input-bg); color:var(--text); font-size:14px; }
+.fav-group-select{ height:30px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg); color:var(--text); font-size:12.5px; font-weight:600; padding:0 6px; max-width:130px; }
 .fav-list{ display:flex; flex-direction:column; gap:9px; }
 .fav-card{ border:1px solid var(--line); border-radius:14px; padding:12px; background:var(--row-bg); }
 .fav-top{ display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:baseline; }
@@ -675,6 +685,7 @@ input::placeholder{ color:var(--muted); opacity:.75; }
   <section id="tab-favorites" class="tab-panel">
     <div class="panel">
       <div class="panel-title">⭐ 관심종목 <span class="hint" id="favCount"></span></div>
+      <div class="fav-groups" id="favGroups"></div>
       <input id="favSearch" class="gl-input" type="search" placeholder="관심종목 검색 (종목명·코드·메모)" autocomplete="off" aria-label="관심종목 검색">
       <div class="fav-list" id="favList"></div>
     </div>
@@ -710,7 +721,8 @@ input::placeholder{ color:var(--muted); opacity:.75; }
    ════════════════════════════════════════════════════════════════════════════ */
 
 /* ──────────────── 상수 · 유틸 ──────────────── */
-const LS_KEYS = { formulas: 'krscreener.formulas.v1', favorites: 'krscreener.favorites.v1', prefs: 'krscreener.prefs.v1' };
+const LS_KEYS = { formulas: 'krscreener.formulas.v1', favorites: 'krscreener.favorites.v1', favGroups: 'krscreener.favgroups.v1', prefs: 'krscreener.prefs.v1' };
+const DEFAULT_FAV_GROUPS = [{ id: 'g1', name: '관심1' }, { id: 'g2', name: '관심2' }, { id: 'g3', name: '관심3' }];
 const $  = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -832,6 +844,8 @@ const state = {
   selectedFormulaId: 'preset:maAligned',
   glossaryQuery: '',
   favQuery: '',
+  favGroupFilter: 'all',
+  favGroupEdit: null,
   screenerQuery: '',
   screenerSort: 'marketCap_desc',
   // 조건식 편집기
@@ -929,6 +943,10 @@ function loadStored() {
   state.formulas = Array.isArray(savedFormulas) ? savedFormulas.map(sanitizeFormula).filter(Boolean) : [];
   const favs = store.get(LS_KEYS.favorites, {});
   state.favorites = (favs && typeof favs === 'object') ? favs : {};
+  const savedGroups = store.get(LS_KEYS.favGroups, null);
+  state.favGroups = Array.isArray(savedGroups)
+    ? savedGroups.filter((g) => g && g.id && g.name).map((g) => ({ id: String(g.id), name: String(g.name).slice(0, 20) }))
+    : DEFAULT_FAV_GROUPS.map((g) => ({ ...g }));
 }
 function savePrefs() {
   state.prefs.selectedFormula = state.selectedFormulaId;
@@ -937,6 +955,7 @@ function savePrefs() {
 }
 function persistFormulas() { store.set(LS_KEYS.formulas, state.formulas); }
 function persistFavorites() { store.set(LS_KEYS.favorites, state.favorites); }
+function persistFavGroups() { store.set(LS_KEYS.favGroups, state.favGroups); }
 
 function applyTheme() {
   const explicit = state.prefs.theme;
@@ -1875,29 +1894,67 @@ function toggleFavorite(code) {
     delete state.favorites[code];
     toast('관심종목에서 해제했습니다');
   } else {
-    state.favorites[code] = { memo: '', addedAt: new Date().toISOString() };
+    state.favorites[code] = { memo: '', group: '', addedAt: new Date().toISOString() };
     toast('관심종목에 추가했습니다');
   }
   persistFavorites();
 }
 
+function favGroupOf(code) {
+  const gid = (state.favorites[code] && state.favorites[code].group) || '';
+  return gid && state.favGroups.some((g) => g.id === gid) ? gid : '';
+}
+function renderFavGroups(codes) {
+  const box = $('#favGroups');
+  if (!box) return;
+  const gids = new Set(state.favGroups.map((g) => g.id));
+  if (state.favGroupFilter !== 'all' && state.favGroupFilter !== 'none' && !gids.has(state.favGroupFilter)) state.favGroupFilter = 'all';
+  const count = (pred) => codes.filter(pred).length;
+  const noneN = count((c) => !favGroupOf(c));
+  const chip = (key, label, n, extra = '') => `<button type="button" class="fg-chip ${state.favGroupFilter === key ? 'active' : ''} ${extra}" data-gf="${esc(key)}">${esc(label)}<span class="cnt">${n}</span></button>`;
+  let html = chip('all', '전체', codes.length);
+  state.favGroups.forEach((g) => { html += chip(g.id, g.name, count((c) => favGroupOf(c) === g.id)); });
+  if (noneN) html += chip('none', '미분류', noneN);
+  html += '<button type="button" class="fg-chip add" data-gact="add">＋ 분류 추가</button>';
+  if (state.favGroupFilter !== 'all' && state.favGroupFilter !== 'none') {
+    html += '<button type="button" class="fg-chip mini" data-gact="rename">✎ 이름 수정</button>';
+    html += '<button type="button" class="fg-chip mini danger" data-gact="delete">🗑 분류 삭제</button>';
+  }
+  if (state.favGroupEdit) {
+    const cur = state.favGroupEdit.mode === 'rename' ? (state.favGroups.find((g) => g.id === state.favGroupEdit.id) || {}).name || '' : '';
+    html += `<div class="fav-group-edit"><input id="fgNameInput" type="text" maxlength="20" placeholder="분류 이름 (예: 단기 매매)" value="${esc(cur)}" aria-label="분류 이름">
+      <button type="button" class="fg-chip mini active" data-gact="save">저장</button>
+      <button type="button" class="fg-chip mini" data-gact="cancel">취소</button></div>`;
+  }
+  box.innerHTML = html;
+  if (state.favGroupEdit) {
+    const inp = $('#fgNameInput');
+    if (inp) { inp.focus(); inp.select(); }
+  }
+}
 function renderFavorites() {
   const box = $('#favList');
   if (!state.data) return;
   const codes = Object.keys(state.favorites).filter((c) => state.byCode.has(c));
   $('#favCount').textContent = codes.length ? `${codes.length}종목` : '';
+  renderFavGroups(codes);
   if (!codes.length) {
     box.innerHTML = '<div class="empty">아직 관심종목이 없습니다.<br>🔍 조건식 검색 결과나 📈 차트 화면에서 <b>☆ 관심종목 추가</b>를 눌러 저장해 보세요.<br>메모도 종목마다 남길 수 있습니다.</div>';
     return;
   }
   const allStocks = codes.map((c) => state.byCode.get(c)).sort((a, b) => (b.marketCap ?? 0) - (a.marketCap ?? 0));
   const q = (state.favQuery || '').trim().toLowerCase();
-  const stocks = q ? allStocks.filter((s) => {
+  const gf = state.favGroupFilter || 'all';
+  let stocks = gf === 'all' ? allStocks : gf === 'none' ? allStocks.filter((s) => !favGroupOf(s.code)) : allStocks.filter((s) => favGroupOf(s.code) === gf);
+  if (q) stocks = stocks.filter((s) => {
     const memo = (state.favorites[s.code] && state.favorites[s.code].memo) || '';
     return s.name.toLowerCase().includes(q) || s.code.includes(q) || memo.toLowerCase().includes(q);
-  }) : allStocks;
-  if (q && !stocks.length) {
-    box.innerHTML = `<div class="empty">‘${esc(state.favQuery.trim())}’에 맞는 관심종목이 없습니다.</div>`;
+  });
+  if (!stocks.length) {
+    const gname = gf !== 'all' && gf !== 'none' ? (state.favGroups.find((g) => g.id === gf) || {}).name : gf === 'none' ? '미분류' : '';
+    box.innerHTML = q
+      ? `<div class="empty">‘${esc(state.favQuery.trim())}’에 맞는 관심종목이 없습니다.</div>`
+      : `<div class="empty">‘${esc(gname || '')}’ 분류에 종목이 없습니다. 종목 카드에서 분류를 고르거나, 위 분류를 지워 보세요.</div>`;
     return;
   }
   box.innerHTML = stocks.map((s) => {
@@ -1922,6 +1979,12 @@ function renderFavorites() {
       <div class="fav-badges">${badges}</div>
       <div class="fav-memo"><input type="text" class="fav-memo-input" data-code="${esc(s.code)}" placeholder="메모 (예: 실적 발표 앞두고 지켜보기)" value="${esc(memo)}" maxlength="120" aria-label="${esc(s.name)} 메모"></div>
       <div class="fav-actions">
+        <label class="fav-group-pick">분류
+          <select class="fav-group-select" data-code="${esc(s.code)}" aria-label="${esc(s.name)} 분류">
+            <option value="">미분류</option>
+            ${state.favGroups.map((g) => `<option value="${esc(g.id)}" ${favGroupOf(s.code) === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}
+          </select>
+        </label>
         <button type="button" class="btn sm" data-action="chart" data-code="${esc(s.code)}">📈 차트 보기</button>
         <button type="button" class="btn sm danger" data-action="remove" data-code="${esc(s.code)}">관심종목 해제</button>
       </div>
@@ -2269,7 +2332,73 @@ function bindEvents() {
     if (b.dataset.action === 'chart') openChart(code, true);
     else if (b.dataset.action === 'remove') { toggleFavorite(code); renderFavorites(); if (state.chart.code === code) renderSummary(state.byCode.get(code)); }
   });
+  $('#favGroups').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.gf) {
+      state.favGroupFilter = b.dataset.gf;
+      state.favGroupEdit = null;
+      renderFavorites();
+      return;
+    }
+    const act = b.dataset.gact;
+    if (act === 'add') { state.favGroupEdit = { mode: 'add' }; renderFavorites(); }
+    else if (act === 'rename') {
+      if (state.favGroupFilter === 'all' || state.favGroupFilter === 'none') return;
+      state.favGroupEdit = { mode: 'rename', id: state.favGroupFilter };
+      renderFavorites();
+    } else if (act === 'delete') {
+      if (state.favGroupFilter === 'all' || state.favGroupFilter === 'none') return;
+      const g = state.favGroups.find((x) => x.id === state.favGroupFilter);
+      if (!g) return;
+      if (!window.confirm(`‘${g.name}’ 분류를 지울까요?\n이 분류에 있던 종목은 관심종목에 그대로 남고 ‘미분류’로 옮겨집니다.`)) return;
+      state.favGroups = state.favGroups.filter((x) => x.id !== g.id);
+      Object.keys(state.favorites).forEach((c) => { if (state.favorites[c] && state.favorites[c].group === g.id) state.favorites[c].group = ''; });
+      state.favGroupFilter = 'all';
+      state.favGroupEdit = null;
+      persistFavGroups(); persistFavorites();
+      toast(`‘${g.name}’ 분류를 지웠습니다`);
+      renderFavorites();
+    } else if (act === 'cancel') {
+      state.favGroupEdit = null;
+      renderFavorites();
+    } else if (act === 'save') {
+      const inp = $('#fgNameInput');
+      const name = (inp && inp.value || '').trim().slice(0, 20);
+      if (!name) { toast('분류 이름을 입력해 주세요'); if (inp) inp.focus(); return; }
+      const ed = state.favGroupEdit;
+      const dup = state.favGroups.some((x) => x.name === name && !(ed && ed.mode === 'rename' && x.id === ed.id));
+      if (dup) { toast('같은 이름의 분류가 이미 있어요'); if (inp) inp.focus(); return; }
+      if (ed && ed.mode === 'rename') {
+        const g = state.favGroups.find((x) => x.id === ed.id);
+        if (g) { g.name = name; toast(`‘${name}’으로 이름을 바꿨습니다`); }
+      } else {
+        const id = 'g' + Date.now().toString(36);
+        state.favGroups.push({ id, name });
+        state.favGroupFilter = id;
+        toast(`‘${name}’ 분류를 만들었습니다`);
+      }
+      state.favGroupEdit = null;
+      persistFavGroups();
+      renderFavorites();
+    }
+  });
+  $('#favGroups').addEventListener('keydown', (e) => {
+    if (e.target.id !== 'fgNameInput' || e.key !== 'Enter') return;
+    e.preventDefault();
+    const b = $('#favGroups [data-gact="save"]');
+    if (b) b.click();
+  });
   $('#favList').addEventListener('change', (e) => {
+    if (e.target.classList.contains('fav-group-select')) {
+      const code = e.target.dataset.code;
+      if (!state.favorites[code]) return;
+      state.favorites[code].group = e.target.value || '';
+      persistFavorites();
+      renderFavorites();
+      toast(e.target.value ? `‘${((state.favGroups.find((g) => g.id === e.target.value) || {}).name) || ''}’ 분류로 옮겼습니다` : '미분류로 옮겼습니다');
+      return;
+    }
     if (!e.target.classList.contains('fav-memo-input')) return;
     const code = e.target.dataset.code;
     if (!state.favorites[code]) return;
