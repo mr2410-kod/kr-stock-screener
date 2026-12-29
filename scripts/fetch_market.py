@@ -5,7 +5,7 @@
 모으는 것 (모두 인증 없이 열리는 공개 소스)
  1. 국내 종합지수  : KOSPI · KOSDAQ 현재가/전일대비/등락률 + 최근 60거래일 종가(스파크라인)
  2. 미국 종가 지수 : S&P 500 · 나스닥 종합 · 다우존스 · 필라델피아 반도체(SOX) 종가 + 최근 60거래일 종가
- 3. 테마별 등락률  : 네이버 금융 테마 분류 전체(전일대비 평균 등락률 %, 상승·보합·하락 종목 수, 대표 종목)
+ 3. 종목 순위 10 : 네이버 금융 실시간 랭킹 — 상한가(상승률 상위) 10 · 하한가(하락률 상위) 10 · 거래량 상위 10
  4. 주요 증시 뉴스 : Google News RSS (한국어) — 국내 증시 8건 · 미국 증시 8건 (제목·출처·시각·원문 링크)
 
 사용법
@@ -58,6 +58,10 @@ SISE_JSON = (
 WORLD_HISTORY = "https://api.stock.naver.com/index/{code}/price?pageSize={n}&page=1"
 THEME_LIST = "https://m.stock.naver.com/api/stocks/theme?page={page}&pageSize=50"
 THEME_DETAIL = "https://m.stock.naver.com/api/stocks/theme/{no}"
+RANK_API = (
+    "https://stock.naver.com/api/domestic/market/stock/ranking"
+    "?exchangeType=krx&index=0&size={size}&listingType={listing}"
+)
 
 # Google News RSS (한국어)
 GNEWS = "https://news.google.com/rss/search?q={q}&hl=ko&gl=KR&ceid=KR:ko"
@@ -77,6 +81,12 @@ NEWS_QUERIES = {
 NEWS_LIMIT = 8
 SPARK_POINTS = 60
 MAX_LEADERS = 3
+RANK_LIMIT = 10
+RANKINGS = [
+    ("upper", "changeRateDescUpAll"),   # 상한가 — 상승률 상위
+    ("lower", "changeRateDescDownAll"), # 하한가 — 하락률 상위
+    ("volume", "tradingVolumeDesc"),    # 거래량 상위
+]
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -348,6 +358,56 @@ def fetch_themes(workers: int = 4, with_detail: bool = True) -> dict:
 # ──────────────────────────────────────────────────────────────────────────────
 # 4) 주요 증시 뉴스 (Google News RSS, 한국어)
 # ──────────────────────────────────────────────────────────────────────────────
+def fetch_ranking(listing: str, limit: int = RANK_LIMIT) -> list[dict]:
+    """네이버 금융 실시간 랭킹에서 종목 상위 limit 개를 가져온다."""
+    raw = http_get(RANK_API.format(size=limit, listing=listing))
+    data = json.loads(raw.decode("utf-8"))
+    out: list[dict] = []
+    for it in (data.get("items") or [])[:limit]:
+        q = it.get("krx") or it.get("nxt") or {}
+        if not it.get("itemCode") or not it.get("itemName") or not q:
+            continue
+        move = str(q.get("priceMovement") or "").lower()
+        out.append({
+            "code": it.get("itemCode"),
+            "name": it.get("itemName"),
+            "market": it.get("marketType"),
+            "price": rnd(to_float(q.get("currentPrice")), 0),
+            "change": rnd(to_float(q.get("changePrice")), 0),
+            "changePct": rnd(to_float(q.get("changeRate"))),
+            "volume": rnd(to_float(q.get("tradingVolume")), 0),
+            "limitUp": move == "upperlimit",
+            "limitDown": move == "lowerlimit",
+        })
+    return out
+
+
+def fetch_rankings(prev: dict) -> dict:
+    """상한가·하한가·거래량 상위 목록. 실패한 목록은 직전 값 유지."""
+    res: dict = {"asOf": None, "items": {}}
+    errs: list[str] = []
+    warns: list[str] = []
+    prev_items = (prev.get("items") or {}) if isinstance(prev, dict) else {}
+    for key, listing in RANKINGS:
+        try:
+            items = fetch_ranking(listing)
+            if not items:
+                raise RuntimeError("빈 응답")
+            res["items"][key] = items
+            top = items[0]
+            print(f"  [순위:{key}] {len(items)}종목 · 1위 {top['name']} ({top['changePct']:+}%, 거래량 {top['volume']})")
+        except Exception as e:  # noqa: BLE001
+            errs.append(f"rankings.{key}: {str(e)[:160]}")
+            print(f"  [실패] 순위 {key}: {e}", file=sys.stderr)
+            if prev_items.get(key):
+                res["items"][key] = prev_items[key]
+                warns.append(f"rankings.{key} 직전 값 유지")
+    res["asOf"] = datetime.now(KST).isoformat(timespec="seconds") if res["items"] else prev.get("asOf") if isinstance(prev, dict) else None
+    res["_errors"] = errs
+    res["_warnings"] = warns
+    return res
+
+
 def nice_source(text: str) -> str:
     """'https://www.ppss.kr/' 같은 주소를 언론사 도메인(ppss.kr)으로 다듬는다."""
     s = (text or "").strip()
@@ -443,11 +503,11 @@ def load_previous(path: Path) -> dict:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="시장 현황(지수·테마·뉴스) 데이터 수집")
+    ap = argparse.ArgumentParser(description="시장 현황(지수·순위·뉴스) 데이터 수집")
     ap.add_argument("--out", default="data/market.json", help="출력 JSON 경로")
-    ap.add_argument("--workers", type=int, default=4, help="테마 상세 동시 요청 수")
+    ap.add_argument("--workers", type=int, default=4, help="(미사용 · 이전 옵션 호환용)")
     ap.add_argument("--news-limit", type=int, default=NEWS_LIMIT, help="국내/미국 뉴스 각 건수")
-    ap.add_argument("--no-theme-detail", action="store_true", help="테마 대표 종목 수집 생략")
+    ap.add_argument("--no-theme-detail", action="store_true", help="(미사용 · 이전 옵션 호환용)")
     ap.add_argument("--no-news", action="store_true", help="뉴스 수집 생략(이전 값 유지)")
     args = ap.parse_args()
 
@@ -459,7 +519,6 @@ def main() -> int:
     prev_indices = (prev.get("indices") or {})
     prev_kr = prev_indices.get("kr") or {}
     prev_us = prev_indices.get("us") or {}
-    prev_themes = prev.get("themes") or {}
     prev_news = prev.get("news") or {}
 
     now_kst = datetime.now(KST)
@@ -517,16 +576,18 @@ def main() -> int:
         "items": us_items,
     }
 
-    # 3) 테마
+    # 3) 종목 순위 (상한가 · 하한가 · 거래량 10종목)
+    prev_rank = prev.get("rankings") or {}
     try:
-        themes = fetch_themes(workers=args.workers, with_detail=not args.no_theme_detail)
-        themes["asOf"] = now_kst.isoformat(timespec="seconds")
-        print(f"  [테마] {themes['fetched']}개 (상승 {themes['rising']} · 하락 {themes['falling']} · 보합 {themes['flat']}) · 상세 실패 {themes['detailErrors']}")
+        rk = fetch_rankings(prev_rank)
+        errors.extend(rk.pop("_errors", []))
+        warnings.extend(rk.pop("_warnings", []))
+        rankings = rk
     except Exception as e:  # noqa: BLE001
-        errors.append(f"themes: {str(e)[:160]}")
-        print(f"  [실패] 테마: {e}", file=sys.stderr)
-        themes = dict(prev_themes) if prev_themes else {"items": [], "total": 0}
-        warnings.append("테마는 직전 수집값 유지")
+        errors.append(f"rankings: {str(e)[:160]}")
+        print(f"  [실패] 순위: {e}", file=sys.stderr)
+        rankings = prev_rank or {"asOf": None, "items": {}}
+        warnings.append("종목 순위는 직전 수집값 유지")
 
     # 4) 뉴스
     if args.no_news:
@@ -559,13 +620,13 @@ def main() -> int:
             "schemaVersion": 1,
             "updatedAt": now_kst.isoformat(timespec="seconds"),
             "cadence": "준실시간 · 평일 장중 약 30분 간격(09:00~15:30 KST) + 장 마감 직후 16:00 + 최종 확정 20:30 KST 자동 갱신",
-            "source": "네이버 금융 공개 시세 (polling.finance.naver.com 지수, api.finance.naver.com 일별 지수, api.stock.naver.com 해외지수 일별, m.stock.naver.com 테마) · 뉴스: Google News RSS(한국어)",
+            "source": "네이버 금융 공개 시세 (polling.finance.naver.com 지수, api.finance.naver.com 일별 지수, api.stock.naver.com 해외지수 일별, stock.naver.com 실시간 랭킹) · 뉴스: Google News RSS(한국어)",
             "disclaimer": "투자 권유 아님 · 조회 전용(주문 기능 없음) · 준실시간(지연·오류 가능)",
             "errors": errors,
             "warnings": warnings,
         },
         "indices": {"kr": kr_section, "us": us_section},
-        "themes": themes,
+        "rankings": rankings,
         "news": news,
     }
 
