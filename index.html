@@ -119,7 +119,9 @@ main{ max-width:1120px; margin:0 auto; padding:14px 12px 8px; }
 .gl-input{ width:100%; height:42px; padding:0 12px; margin:2px 0 12px; border:1px solid var(--border); border-radius:10px; background:var(--input-bg); color:var(--text); font-size:14px; }
 .gl-input:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-ring); }
 .gl-list{ display:flex; flex-direction:column; gap:8px; }
-.gl-item{ border:1px solid var(--border); border-radius:12px; padding:11px 13px; background:var(--row-bg); }
+.gl-item{ display:block; width:100%; text-align:left; font:inherit; color:inherit; border:1px solid var(--border); border-radius:12px; padding:11px 13px; background:var(--row-bg); cursor:pointer; }
+.gl-item:hover{ border-color:var(--accent); }
+.gl-item:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
 .gl-t{ font-weight:700; font-size:15px; margin-bottom:3px; }
 .gl-t .gl-k{ color:var(--accent-strong); }
 .gl-d{ font-size:13.5px; line-height:1.6; color:var(--text); }
@@ -159,7 +161,7 @@ main{ max-width:1120px; margin:0 auto; padding:14px 12px 8px; }
 .btn{
   display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:9px 14px; border-radius:11px;
   border:1px solid var(--border); background:var(--panel); color:var(--text); font:inherit; font-size:13.5px; font-weight:700;
-  cursor:pointer; min-height:38px; white-space:nowrap; transition:border-color .12s, background .12s;
+  cursor:pointer; min-height:38px; white-space:nowrap; transition:border-color .12s, background .12s; text-decoration:none;
 }
 .btn:hover{ border-color:var(--accent); }
 .btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
@@ -244,7 +246,8 @@ input::placeholder{ color:var(--muted); opacity:.75; }
   display:grid; grid-template-columns:minmax(0,1.7fr) 116px 120px 40px; gap:7px; align-items:center;
   grid-template-areas:"field op val del";
 }
-.rule-field{ grid-area:field; width:100%; }
+.rule-field-wrap{ grid-area:field; display:flex; align-items:center; gap:5px; min-width:0; }
+.rule-field{ flex:1 1 auto; min-width:0; width:100%; }
 .rule-op{ grid-area:op; width:100%; }
 .rule-val{ grid-area:val; width:100%; }
 .rule-del{
@@ -350,7 +353,8 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 .fsr-plus{ flex:none; width:28px; height:28px; border-radius:50%; background:var(--accent-soft); color:var(--accent-strong); display:inline-flex; align-items:center; justify-content:center; font-weight:800; font-size:16px; }
 .fav-list{ display:flex; flex-direction:column; gap:9px; }
 .fav-card{ border:1px solid var(--line); border-radius:14px; padding:12px; background:var(--row-bg); }
-.fav-top{ display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:baseline; }
+.fav-top{ display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:baseline; cursor:pointer; }
+.fav-top:hover .fav-name{ text-decoration: underline dotted; text-underline-offset:3px; color:var(--accent-strong); }
 .fav-name{ font-size:15.5px; font-weight:800; }
 .fav-price{ font-variant-numeric:tabular-nums; font-size:14px; }
 .fav-price b{ font-weight:800; }
@@ -360,6 +364,95 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 .fav-memo{ margin-top:9px; }
 .fav-memo input{ width:100%; font-size:13px; }
 .fav-actions{ display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+
+/* ───────────────────────── 🔗 용어 클릭 트리거 ───────────────────────── */
+.term-link{
+  font:inherit; font-weight:inherit; color:inherit; background:none; border:none; padding:0; margin:0; cursor:pointer;
+  text-decoration: underline dotted; text-underline-offset:3px; text-decoration-thickness:1px; text-align:inherit;
+}
+.term-link:hover{ color:var(--accent-strong); text-decoration-color:var(--accent-strong); }
+.term-label{
+  font:inherit; font-weight:inherit; color:inherit; background:none; border:none; padding:0; margin:0; cursor:pointer;
+  text-decoration: underline dotted; text-underline-offset:2px; display:inline;
+}
+.term-label:hover{ color:var(--accent-strong); text-decoration-color:var(--accent-strong); }
+.term-q{
+  flex:none; display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; padding:0; border-radius:50%;
+  border:1px dashed var(--muted); background:transparent; color:var(--muted); font-size:10.5px; font-weight:800; line-height:1; cursor:pointer;
+}
+.term-q:hover{ color:var(--accent-strong); border-color:var(--accent-strong); background:var(--accent-soft); }
+.chip.term-rule{ cursor:pointer; border-style:dashed; border-color:var(--accent); text-decoration:underline dotted; text-underline-offset:3px; }
+.chip.term-rule:hover{ background:var(--accent); color:#fff; }
+.toggle-item{ display:inline-flex; align-items:center; gap:3px; }
+.term-strip{ display:flex; flex-wrap:wrap; align-items:center; gap:5px 6px; margin-top:13px; padding-top:11px; border-top:1px dashed var(--border); font-size:11.5px; color:var(--muted); }
+.term-strip b{ font-size:11.5px; font-weight:800; margin-right:2px; }
+.term-chip{
+  font:inherit; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:999px; border:1px dashed var(--border);
+  background:var(--chip); color:var(--text); cursor:pointer; white-space:nowrap; line-height:1.45;
+}
+.term-chip:hover{ border-color:var(--accent); color:var(--accent-strong); }
+
+/* ───────────────────────── 🪟 팝업 모달 (차트 · 용어) ───────────────────────── */
+body.modal-open{ overflow:hidden; }
+.modal-overlay{
+  position:fixed; inset:0; z-index:80; background:rgba(8,12,20,.58);
+  display:flex; align-items:flex-start; justify-content:center;
+  padding:18px 14px; overflow-y:auto; overscroll-behavior:contain;
+  -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+}
+.modal-overlay.modal-top{ z-index:90; }
+.modal-card{
+  width:100%; max-width:1040px; margin:auto; background:var(--panel); color:var(--text);
+  border:1px solid var(--line); border-radius:18px; box-shadow:0 24px 60px rgba(0,0,0,.35);
+  display:flex; flex-direction:column; max-height:calc(100vh - 36px); max-height:calc(100dvh - 36px); overflow:hidden;
+}
+.modal-head{
+  flex:none; padding:11px 14px; border-bottom:1px solid var(--border); background:var(--panel);
+  display:flex; align-items:center; justify-content:space-between; gap:8px 12px; flex-wrap:wrap;
+}
+.modal-body{ flex:1 1 auto; overflow-y:auto; padding:12px 14px 14px; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+.cm-head-main{ flex:1 1 220px; min-width:0; }
+.cm-title{ display:flex; align-items:baseline; gap:4px 8px; flex-wrap:wrap; }
+.cm-title h3{ margin:0; font-size:18px; font-weight:800; letter-spacing:-.01em; line-height:1.25; }
+.cm-code{ font-size:12px; font-weight:600; color:var(--muted); }
+.cm-stats{ display:flex; align-items:baseline; gap:3px 11px; flex-wrap:wrap; margin-top:3px; font-variant-numeric:tabular-nums; }
+.cm-price{ font-size:18px; font-weight:900; letter-spacing:-.01em; line-height:1.2; }
+.cm-chg{ font-size:13px; font-weight:800; }
+.cm-cap{ font-size:12px; font-weight:600; color:var(--muted); }
+.cm-actions{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; flex:none; }
+.cm-close{ font-size:20px; font-weight:700; line-height:1; }
+.chart-modal-card #summaryCard{ margin-bottom:10px; }
+.chart-modal-card #summaryCard .summary-head h2,
+.chart-modal-card #summaryCard .price-block{ display:none; }
+.chart-modal-card #chartPanel{ margin-bottom:0; }
+.cm-notice{
+  display:flex; gap:8px; align-items:flex-start; padding:11px 12px; border-radius:12px;
+  background:var(--chip); border:1px dashed var(--line); font-size:13.5px; font-weight:600; line-height:1.6;
+}
+.cm-fallback-actions{ margin-top:14px; display:flex; gap:8px; flex-wrap:wrap; }
+.term-modal-card{ max-width:560px; }
+.term-modal-head{ align-items:flex-start; }
+.tm-title-wrap{ flex:1 1 auto; min-width:0; }
+.tm-title{ font-size:18px; font-weight:800; line-height:1.35; letter-spacing:-.01em; }
+.tm-k{ display:inline-block; font-size:12px; font-weight:700; color:var(--accent-strong); background:var(--accent-soft); padding:2px 8px; border-radius:999px; margin-left:6px; vertical-align:2px; white-space:normal; }
+.tm-def{ font-size:14.5px; line-height:1.75; }
+.tm-tip{ margin-top:12px; padding:10px 12px; border-radius:12px; background:var(--accent-soft); border:1px solid var(--line); font-size:13.5px; line-height:1.7; }
+.tm-tip b{ display:block; font-size:12px; font-weight:800; color:var(--accent-strong); margin-bottom:3px; }
+.tm-tip p{ margin:0; }
+.tm-rel{ margin-top:14px; }
+.tm-rel-label{ display:block; font-size:11.5px; font-weight:800; color:var(--muted); margin-bottom:6px; }
+.tm-rel-chip{ text-align:left; }
+.tm-rel-chip:hover{ border-color:var(--accent); color:var(--accent-strong); }
+@media (max-width: 600px){
+  .modal-overlay{ padding:0; overflow:hidden; }
+  #termModal{ padding:12px 8px; }
+  .chart-modal-card{ width:100%; height:100vh; height:100dvh; max-height:none; margin:0; border-radius:0; border-left:none; border-right:none; }
+  .term-modal-card{ margin:auto 0; max-height:76vh; border-radius:16px; }
+  .modal-head{ padding:10px 12px; }
+  .modal-body{ padding:10px 12px 12px; }
+  .cm-title h3{ font-size:17px; }
+  .cm-actions{ width:100%; justify-content:flex-end; }
+}
 
 /* ───────────────────────── 안내 · 푸터 · 토스트 ───────────────────────── */
 .data-error{ background:var(--panel); border:1px solid var(--danger); border-radius:16px; padding:18px; margin-bottom:13px; }
@@ -448,7 +541,9 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 
 .rank-grid{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:13px; align-items:start; }
 @media (max-width: 1000px){ .rank-grid{ grid-template-columns:1fr; gap:13px; } }
-.rank-row{ display:grid; grid-template-columns:24px minmax(0,1fr) auto; column-gap:8px; align-items:center; padding:8px 2px; border-bottom:1px dashed var(--border); }
+.rank-row{ display:grid; grid-template-columns:24px minmax(0,1fr) auto; column-gap:8px; align-items:center; padding:8px 2px; border:none; border-bottom:1px dashed var(--border); background:transparent; width:100%; font:inherit; color:var(--text); text-align:left; cursor:pointer; }
+.rank-row:hover{ background:var(--chip); border-radius:8px; }
+.rank-row:hover .rank-name{ color:var(--accent-strong); }
 .rank-row:last-child{ border-bottom:none; padding-bottom:2px; }
 .rank-no{ font-size:12px; font-weight:700; color:var(--muted); text-align:center; }
 .rank-row:nth-child(-n+3) .rank-no{ color:var(--accent-strong); }
@@ -533,7 +628,7 @@ input::placeholder{ color:var(--muted); opacity:.75; }
     <div id="marketError" class="data-error" hidden></div>
 
     <div class="panel">
-      <div class="panel-title">국내 종합지수 <span class="hint" id="mktDomesticHint"></span></div>
+      <div class="panel-title">국내 종합지수 <button type="button" class="term-q" data-term="market" title="코스피 · 코스닥 용어 설명" aria-label="코스피 · 코스닥 용어 설명">?</button> <span class="hint" id="mktDomesticHint"></span></div>
       <div class="idx-grid idx-grid-kr" id="mktDomesticGrid"></div>
     </div>
 
@@ -544,15 +639,15 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 
     <div class="rank-grid" id="mktRanking">
       <div class="panel">
-        <div class="panel-title">🔺 상한가 10종목 <span class="hint" id="rankUpHint"></span></div>
+        <div class="panel-title">🔺 <button type="button" class="term-link" data-term="limit" title="상한가 · 하한가 용어 설명">상한가</button> 10종목 <span class="hint" id="rankUpHint"></span></div>
         <div class="rank-list" id="rankUpList"></div>
       </div>
       <div class="panel">
-        <div class="panel-title">🔻 하한가 10종목 <span class="hint" id="rankDownHint"></span></div>
+        <div class="panel-title">🔻 <button type="button" class="term-link" data-term="limit" title="상한가 · 하한가 용어 설명">하한가</button> 10종목 <span class="hint" id="rankDownHint"></span></div>
         <div class="rank-list" id="rankDownList"></div>
       </div>
       <div class="panel">
-        <div class="panel-title">📊 거래량 10종목 <span class="hint" id="rankVolHint"></span></div>
+        <div class="panel-title">📊 <button type="button" class="term-link" data-term="vol" title="거래량 용어 설명">거래량</button> 10종목 <span class="hint" id="rankVolHint"></span></div>
         <div class="rank-list" id="rankVolList"></div>
       </div>
     </div>
@@ -568,7 +663,7 @@ input::placeholder{ color:var(--muted); opacity:.75; }
       </div>
     </div>
 
-    <div class="market-footnote" id="marketFootnote">※ 준실시간 데이터 안내: 평일 장중 약 30분 간격 및 마감 후(20:30) 자동 갱신 · 투자 권유 아님</div>
+    <div class="market-footnote" id="marketFootnote">※ <button type="button" class="term-link" data-term="quasi" title="준실시간 용어 설명">준실시간</button> 데이터 안내: 평일 장중 약 30분 간격 및 마감 후(20:30) 자동 갱신 · 투자 권유 아님</div>
   </section>
 
   <!-- ═══════════ 🔍 조건식 검색 ═══════════ -->
@@ -601,6 +696,23 @@ input::placeholder{ color:var(--muted); opacity:.75; }
         <div class="panel-title">조건식 선택 <span class="hint">누르면 바로 검색 · 숫자는 일치 종목 수</span></div>
         <div class="chips" id="formulaChips"></div>
         <div class="formula-desc" id="formulaDesc"></div>
+        <div class="term-strip" aria-label="용어 설명 바로가기">
+          <b>📖 용어 사전</b>
+          <button type="button" class="term-chip" data-term="mktcap">시가총액</button>
+          <button type="button" class="term-chip" data-term="per">PER</button>
+          <button type="button" class="term-chip" data-term="pbr">PBR</button>
+          <button type="button" class="term-chip" data-term="roe">ROE</button>
+          <button type="button" class="term-chip" data-term="div">배당수익률</button>
+          <button type="button" class="term-chip" data-term="foreign">외국인 소진율</button>
+          <button type="button" class="term-chip" data-term="vol">거래량</button>
+          <button type="button" class="term-chip" data-term="ma">이동평균선</button>
+          <button type="button" class="term-chip" data-term="ma240">240일선</button>
+          <button type="button" class="term-chip" data-term="rsi">RSI</button>
+          <button type="button" class="term-chip" data-term="macd">MACD</button>
+          <button type="button" class="term-chip" data-term="bb">볼린저밴드</button>
+          <button type="button" class="term-chip" data-term="cross">골든크로스</button>
+          <button type="button" class="term-chip" data-term="limit">상한가 · 하한가</button>
+        </div>
       </aside>
     </div>
   </section>
@@ -664,7 +776,7 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 
   <!-- ═══════════ 📈 차트 분석 ═══════════ -->
   <section id="tab-chart" class="tab-panel">
-    <div class="panel">
+    <div class="panel" id="chartPickerPanel">
       <div class="chart-top">
         <label class="stock-picker">종목
           <select id="chartStockSelect" aria-label="차트 종목 선택"></select>
@@ -673,7 +785,7 @@ input::placeholder{ color:var(--muted); opacity:.75; }
       </div>
     </div>
     <div class="panel" id="summaryCard"></div>
-    <div class="panel">
+    <div class="panel" id="chartPanel">
       <div class="chart-toolbar">
         <div class="seg" id="rangeButtons" role="group" aria-label="기간"></div>
         <div class="chips" id="overlayToggles" role="group" aria-label="가격 차트 보조지표"></div>
@@ -706,7 +818,7 @@ input::placeholder{ color:var(--muted); opacity:.75; }
   <!-- ═══════════ 📖 용어 설명 ═══════════ -->
   <section id="tab-glossary" class="tab-panel">
     <div class="panel">
-      <div class="panel-title">📖 용어 설명 <span class="hint">주식조건검색에 나오는 말을 짧게 풀었어요</span></div>
+      <div class="panel-title">📖 용어 설명 <span class="hint">용어 카드를 누르면 팝업으로 크게 보여요</span></div>
       <input id="glossarySearch" class="gl-input" type="search" placeholder="용어 찾기 (예: PER, RSI, 이동평균)" autocomplete="off" aria-label="용어 찾기">
       <div class="gl-list" id="glossaryList"></div>
     </div>
@@ -721,6 +833,25 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 </footer>
 
 <div id="toast" role="status" aria-live="polite"></div>
+
+<!-- 🪟 차트 분석 팝업 (기업 클릭) -->
+<div id="chartModal" class="modal-overlay" hidden>
+  <div class="modal-card chart-modal-card" role="dialog" aria-modal="true" aria-labelledby="chartModalTitle">
+    <div class="modal-head" id="chartModalHead"></div>
+    <div class="modal-body" id="chartModalBody"><div id="chartModalMount"></div></div>
+  </div>
+</div>
+
+<!-- 📖 용어 설명 팝업 (용어 클릭) -->
+<div id="termModal" class="modal-overlay modal-top" hidden>
+  <div class="modal-card term-modal-card" role="dialog" aria-modal="true" aria-labelledby="termModalTitle">
+    <div class="modal-head term-modal-head">
+      <div class="tm-title-wrap"><div class="tm-title" id="termModalTitle"></div></div>
+      <button type="button" id="termModalClose" class="icon-btn cm-close" aria-label="닫기" title="닫기">×</button>
+    </div>
+    <div class="modal-body" id="termModalBody"></div>
+  </div>
+</div>
 <noscript><div style="padding:20px;text-align:center">이 앱을 사용하려면 자바스크립트를 켜 주세요.</div></noscript>
 
 <script>
@@ -771,32 +902,32 @@ const uid = (prefix = 'f') => prefix + '_' + Date.now().toString(36) + Math.rand
 
 /* ──────────────── 조건식 필드 정의 ──────────────── */
 const FIELDS = [
-  { key: 'chg1d',          label: '1일 등락률',                   unit: '%',    group: '등락률' },
-  { key: 'chg5d',          label: '5일 등락률',                   unit: '%',    group: '등락률' },
-  { key: 'chg20d',         label: '20일 등락률',                  unit: '%',    group: '등락률' },
-  { key: 'volRatio20',     label: '거래량 배수 (20일 평균 대비)',  unit: '배',   group: '거래량' },
-  { key: 'closeVsMa5',     label: '종가 vs MA5 (괴리율)',          unit: '%',    group: '이동평균선' },
-  { key: 'closeVsMa20',    label: '종가 vs MA20 (괴리율)',         unit: '%',    group: '이동평균선' },
-  { key: 'closeVsMa60',    label: '종가 vs MA60 (괴리율)',         unit: '%',    group: '이동평균선' },
-  { key: 'closeVsMa120',   label: '종가 vs MA120 (괴리율)',        unit: '%',    group: '이동평균선' },
-  { key: 'closeVsMa240',   label: '종가 vs MA240 (괴리율)',        unit: '%',    group: '이동평균선' },
-  { key: 'pctFrom52wHigh', label: '52주 고점 대비',                unit: '%',    group: '가격 위치' },
-  { key: 'pctFrom52wLow',  label: '52주 저점 대비',                unit: '%',    group: '가격 위치' },
-  { key: 'close',          label: '종가',                         unit: '원',   group: '가격 위치' },
-  { key: 'rsi14',          label: 'RSI (14)',                     unit: '',     group: '기술적 지표' },
-  { key: 'macdHist',       label: 'MACD 히스토그램',               unit: '',     group: '기술적 지표' },
-  { key: 'per',            label: 'PER',                         unit: '배',   group: '밸류에이션' },
-  { key: 'pbr',            label: 'PBR',                         unit: '배',   group: '밸류에이션' },
-  { key: 'marketCap',      label: '시가총액',                     unit: '억원', group: '밸류에이션' },
-  { key: 'dividendYield',  label: '배당수익률',                    unit: '%',    group: '밸류에이션' },
-  { key: 'foreignRate',    label: '외국인 소진율',                 unit: '%',    group: '밸류에이션' },
-  { key: 'maAligned',      label: '이평선 정배열 (MA5>20>60>120)', type: 'bool', group: '신호' },
-  { key: 'goldenCross',    label: '골든크로스 (MA5↑MA20, 당일)',    type: 'bool', group: '신호' },
-  { key: 'aboveMa20',      label: '종가 > MA20',                  type: 'bool', group: '신호' },
-  { key: 'aboveMa60',      label: '종가 > MA60',                  type: 'bool', group: '신호' },
-  { key: 'aboveMa240',     label: '종가 > MA240 (240일선 위)',     type: 'bool', group: '신호' },
-  { key: 'breakMa240',     label: '240일선 돌파 (당일)',           type: 'bool', group: '신호' },
-  { key: 'breakMa240_5d',  label: '240일선 돌파 (최근 5일 내)',    type: 'bool', group: '신호' },
+  { key: 'chg1d',          label: '1일 등락률',                   unit: '%',    group: '등락률', term: 'chg' },
+  { key: 'chg5d',          label: '5일 등락률',                   unit: '%',    group: '등락률', term: 'chg' },
+  { key: 'chg20d',         label: '20일 등락률',                  unit: '%',    group: '등락률', term: 'chg' },
+  { key: 'volRatio20',     label: '거래량 배수 (20일 평균 대비)',  unit: '배',   group: '거래량', term: 'vol' },
+  { key: 'closeVsMa5',     label: '종가 vs MA5 (괴리율)',          unit: '%',    group: '이동평균선', term: 'ma' },
+  { key: 'closeVsMa20',    label: '종가 vs MA20 (괴리율)',         unit: '%',    group: '이동평균선', term: 'ma' },
+  { key: 'closeVsMa60',    label: '종가 vs MA60 (괴리율)',         unit: '%',    group: '이동평균선', term: 'ma' },
+  { key: 'closeVsMa120',   label: '종가 vs MA120 (괴리율)',        unit: '%',    group: '이동평균선', term: 'ma' },
+  { key: 'closeVsMa240',   label: '종가 vs MA240 (괴리율)',        unit: '%',    group: '이동평균선', term: 'ma240' },
+  { key: 'pctFrom52wHigh', label: '52주 고점 대비',                unit: '%',    group: '가격 위치', term: 'high52' },
+  { key: 'pctFrom52wLow',  label: '52주 저점 대비',                unit: '%',    group: '가격 위치', term: 'high52' },
+  { key: 'close',          label: '종가',                         unit: '원',   group: '가격 위치', term: 'price' },
+  { key: 'rsi14',          label: 'RSI (14)',                     unit: '',     group: '기술적 지표', term: 'rsi' },
+  { key: 'macdHist',       label: 'MACD 히스토그램',               unit: '',     group: '기술적 지표', term: 'macd' },
+  { key: 'per',            label: 'PER',                         unit: '배',   group: '밸류에이션', term: 'per' },
+  { key: 'pbr',            label: 'PBR',                         unit: '배',   group: '밸류에이션', term: 'pbr' },
+  { key: 'marketCap',      label: '시가총액',                     unit: '억원', group: '밸류에이션', term: 'mktcap' },
+  { key: 'dividendYield',  label: '배당수익률',                    unit: '%',    group: '밸류에이션', term: 'div' },
+  { key: 'foreignRate',    label: '외국인 소진율',                 unit: '%',    group: '밸류에이션', term: 'foreign' },
+  { key: 'maAligned',      label: '이평선 정배열 (MA5>20>60>120)', type: 'bool', group: '신호', term: 'ma' },
+  { key: 'goldenCross',    label: '골든크로스 (MA5↑MA20, 당일)',    type: 'bool', group: '신호', term: 'cross' },
+  { key: 'aboveMa20',      label: '종가 > MA20',                  type: 'bool', group: '신호', term: 'ma' },
+  { key: 'aboveMa60',      label: '종가 > MA60',                  type: 'bool', group: '신호', term: 'ma' },
+  { key: 'aboveMa240',     label: '종가 > MA240 (240일선 위)',     type: 'bool', group: '신호', term: 'ma240' },
+  { key: 'breakMa240',     label: '240일선 돌파 (당일)',           type: 'bool', group: '신호', term: 'ma240' },
+  { key: 'breakMa240_5d',  label: '240일선 돌파 (최근 5일 내)',    type: 'bool', group: '신호', term: 'ma240' },
 ];
 const FIELD_MAP = Object.fromEntries(FIELDS.map((f) => [f.key, f]));
 const VALID_OPS = new Set(['>=', '<=', '>', '<', '==']);
@@ -983,7 +1114,7 @@ function toggleTheme() {
   savePrefs();
   applyTheme();
   renderChartControls();
-  if (state.activeTab === 'chart') drawChart();
+  if (state.activeTab === 'chart' || chartModal.isOpen) drawChart();
 }
 
 let toastTimer = null;
@@ -1056,7 +1187,14 @@ function renderScreener() {
 
   // 조건식 설명
   const rulesHtml = f.all ? '<span class="chip rule">조건 없음 · 전체 보기</span>'
-    : f.rules.map((r) => `<span class="chip rule">${esc(ruleText(r))}</span>`).join('');
+    : f.rules.map((r) => {
+        const fld = FIELD_MAP[r.field];
+        const tm = fld && fld.term;
+        if (tm && GLOSSARY_MAP.has(tm)) {
+          return `<button type="button" class="chip rule term-rule" data-term="${tm}" title="${esc(GLOSSARY_MAP.get(tm).t)} 용어 설명">${esc(ruleText(r))}</button>`;
+        }
+        return `<span class="chip rule">${esc(ruleText(r))}</span>`;
+      }).join('');
   $('#formulaDesc').innerHTML =
     `<b>${esc(f.name)}</b>${f.memo ? ' · ' + esc(f.memo) : ''}` +
     (f.all ? '' : `<span class="logic-tag">${f.logic === 'OR' ? 'OR · 하나라도 만족' : 'AND · 모두 만족'}</span>`) +
@@ -1077,10 +1215,11 @@ function renderScreener() {
     table.innerHTML = `<div class="empty">${q ? '검색어에 맞는 종목이 없습니다.' : (f.all ? '표시할 종목이 없습니다.' : '이 조건에 맞는 종목이 없습니다.<br>⚙️ 조건식 만들기에서 값을 넓혀 보세요.')}</div>`;
     return;
   }
+  const termTh = (label, term) => `<span class="cell">${termTrigger(term, label, 'term-link')}</span>`;
   const head = `<div class="stock-row stock-head">
-      <span class="cell name">종목명 (코드 · 시장)</span><span class="cell">종가</span><span class="cell">등락률(1일)</span>
-      <span class="cell">거래량배수</span><span class="cell">RSI</span><span class="cell">52주고점비</span>
-      <span class="cell">PER</span><span class="cell">PBR</span><span class="cell">시가총액</span></div>`;
+      <span class="cell name">종목명 (코드 · 시장)</span>${termTh('종가', 'price')}${termTh('등락률(1일)', 'chg')}
+      ${termTh('거래량배수', 'vol')}${termTh('RSI', 'rsi')}${termTh('52주고점비', 'high52')}
+      ${termTh('PER', 'per')}${termTh('PBR', 'pbr')}${termTh('시가총액', 'mktcap')}</div>`;
   const rows = shown.map((s) => `<button type="button" class="stock-row" data-code="${esc(s.code)}" title="${esc(s.name)} 차트 보기">
       <span class="cell name"><b>${esc(s.name)}</b><small>${esc(s.code)} · ${esc(s.market)}</small></span>
       <span class="cell num" data-label="종가"><b>${fmtInt(s.close)}</b></span>
@@ -1116,7 +1255,7 @@ function renderMyFormulas() {
     return `<div class="formula-card ${state.editingId === f.id ? 'editing' : ''}" data-id="${esc(f.id)}">
       <div class="fc-main">
         <div class="fc-name">${esc(f.name)}<span class="mine-tag">내 조건식</span></div>
-        <div class="fc-meta">${f.logic === 'OR' ? '[OR] ' : '[AND] '}${esc(formulaRulesText(f))}<br>지금 일치 <span class="match-now">${n}종목</span>${f.memo ? ' · ' + esc(f.memo) : ''}</div>
+        <div class="fc-meta">${f.logic === 'OR' ? '[OR] ' : '[AND] '}${formulaRulesHtml(f)}<br>지금 일치 <span class="match-now">${n}종목</span>${f.memo ? ' · ' + esc(f.memo) : ''}</div>
       </div>
       <div class="fc-actions">
         <button class="btn sm" data-action="edit" data-id="${esc(f.id)}">편집</button>
@@ -1133,7 +1272,7 @@ function renderPresetCards() {
     return `<div class="formula-card" data-preset="${esc(f.id)}">
       <div class="fc-main">
         <div class="fc-name">${esc(f.name)}</div>
-        <div class="fc-meta">${esc(formulaRulesText(f))}<br>지금 일치 <span class="match-now">${n}종목</span>${f.memo ? ' · ' + esc(f.memo) : ''}</div>
+        <div class="fc-meta">${formulaRulesHtml(f)}<br>지금 일치 <span class="match-now">${n}종목</span>${f.memo ? ' · ' + esc(f.memo) : ''}</div>
       </div>
       <div class="fc-actions">
         <button class="btn sm" data-preset-copy="${esc(f.id)}">복사해서 편집</button>
@@ -1186,7 +1325,7 @@ function renderRules() {
     const f = FIELD_MAP[r.field] || FIELDS[0];
     if (f.type === 'bool') {
       return `<div class="rule-row" data-idx="${i}">
-        <select class="rule-field" aria-label="조건 항목">${fieldOptions(r.field)}</select>
+        <div class="rule-field-wrap"><select class="rule-field" aria-label="조건 항목">${fieldOptions(r.field)}</select>${termQ(f.term)}</div>
         <select class="rule-op" disabled aria-label="연산자"><option value="==">같음 (=)</option></select>
         <select class="rule-val" aria-label="값">
           <option value="1" ${Number(r.value) === 1 ? 'selected' : ''}>예 (해당 종목)</option>
@@ -1197,7 +1336,7 @@ function renderRules() {
     }
     const ops = ['>=', '<=', '>', '<'];
     return `<div class="rule-row" data-idx="${i}">
-      <select class="rule-field" aria-label="조건 항목">${fieldOptions(r.field)}</select>
+      <div class="rule-field-wrap"><select class="rule-field" aria-label="조건 항목">${fieldOptions(r.field)}</select>${termQ(f.term)}</div>
       <select class="rule-op" aria-label="연산자">${ops.map((o) => `<option value="${o}" ${o === r.op ? 'selected' : ''}>${OP_TEXT[o]}</option>`).join('')}</select>
       <input class="rule-val" type="number" step="any" inputmode="decimal" value="${esc(r.value)}" placeholder="값" aria-label="값">
       <button type="button" class="rule-del" data-idx="${i}" title="조건 삭제" aria-label="조건 삭제">✕</button>
@@ -1513,7 +1652,7 @@ function renderSummary(stock) {
   const badges = matched.length
     ? matched.map((f) => `<button type="button" class="badge ${f.id.startsWith('preset:') ? '' : 'mine'}" data-badge-formula="${esc(f.id)}" title="이 조건식으로 검색 결과 보기">${esc(f.name)}</button>`).join('')
     : '<span class="muted" style="font-weight:600">현재 만족하는 조건식 없음</span>';
-  const stat = (label, val, cls2 = '') => `<div class="stat"><span>${esc(label)}</span><b class="${cls2}">${val}</b></div>`;
+  const stat = (label, val, cls2 = '', term = null) => `<div class="stat"><span>${term ? termTrigger(term, label, 'term-label') : esc(label)}</span><b class="${cls2}">${val}</b></div>`;
 
   box.innerHTML = `
     <div class="summary-head">
@@ -1527,18 +1666,18 @@ function renderSummary(stock) {
       </div>
     </div>
     <div class="summary-grid">
-      ${stat('시가총액', fmtCap(stock.marketCap))}
-      ${stat('PER', stock.per != null ? stock.per.toFixed(2) + '배' : '-')}
-      ${stat('PBR', stock.pbr != null ? stock.pbr.toFixed(2) + '배' : '-')}
-      ${stat('배당수익률', stock.dividendYield != null ? stock.dividendYield.toFixed(2) + '%' : '-')}
-      ${stat('거래량', fmtCompact(stock.volume) + (stock.volume != null ? '주' : ''))}
-      ${stat('거래량 배수(20일)', stock.volRatio20 != null ? stock.volRatio20.toFixed(2) + '배' : '-')}
-      ${stat('52주 최고', fmtInt(stock.high52w))}
-      ${stat('52주 최저', fmtInt(stock.low52w))}
-      ${stat('52주 고점 대비', fmtPct(stock.pctFrom52wHigh, 1), chgClass(stock.pctFrom52wHigh))}
-      ${stat('RSI 14', fmtFixed(stock.rsi14, 1))}
-      ${stat('이평선 정배열', stock.maAligned ? '예' : '아니오')}
-      ${stat('골든크로스(당일)', stock.goldenCross ? '예' : '아니오')}
+      ${stat('시가총액', fmtCap(stock.marketCap), '', 'mktcap')}
+      ${stat('PER', stock.per != null ? stock.per.toFixed(2) + '배' : '-', '', 'per')}
+      ${stat('PBR', stock.pbr != null ? stock.pbr.toFixed(2) + '배' : '-', '', 'pbr')}
+      ${stat('배당수익률', stock.dividendYield != null ? stock.dividendYield.toFixed(2) + '%' : '-', '', 'div')}
+      ${stat('거래량', fmtCompact(stock.volume) + (stock.volume != null ? '주' : ''), '', 'vol')}
+      ${stat('거래량 배수(20일)', stock.volRatio20 != null ? stock.volRatio20.toFixed(2) + '배' : '-', '', 'vol')}
+      ${stat('52주 최고', fmtInt(stock.high52w), '', 'high52')}
+      ${stat('52주 최저', fmtInt(stock.low52w), '', 'high52')}
+      ${stat('52주 고점 대비', fmtPct(stock.pctFrom52wHigh, 1), chgClass(stock.pctFrom52wHigh), 'high52')}
+      ${stat('RSI 14', fmtFixed(stock.rsi14, 1), '', 'rsi')}
+      ${stat('이평선 정배열', stock.maAligned ? '예' : '아니오', '', 'ma')}
+      ${stat('골든크로스(당일)', stock.goldenCross ? '예' : '아니오', '', 'cross')}
     </div>
     <div class="badge-row"><span>현재 걸린 조건식</span>${badges}</div>`;
 }
@@ -1549,12 +1688,12 @@ function renderChartControls() {
   const pal = currentPalette();
   $('#rangeButtons').innerHTML = [['1M', '1개월'], ['3M', '3개월'], ['6M', '6개월'], ['1Y', '1년'], ['3Y', '3년']]
     .map(([k, l]) => `<button type="button" data-range="${k}" class="${c.range === k ? 'active' : ''}">${l}</button>`).join('');
-  const ovs = [['ma5', 'MA5', pal.ma5], ['ma20', 'MA20', pal.ma20], ['ma60', 'MA60', pal.ma60], ['ma120', 'MA120', pal.ma120], ['ma240', 'MA240', pal.ma240], ['bb', '볼린저밴드', pal.bb]];
-  $('#overlayToggles').innerHTML = ovs.map(([k, l, col]) =>
-    `<button type="button" class="chip small toggle ${c.overlays[k] ? '' : 'off'}" data-overlay="${k}"><span class="dot" style="background:${col}"></span>${l}</button>`).join('');
-  const pns = [['rsi', 'RSI 14', pal.rsi], ['macd', 'MACD', pal.macd]];
-  $('#panelToggles').innerHTML = pns.map(([k, l, col]) =>
-    `<button type="button" class="chip small toggle ${c.panels[k] ? '' : 'off'}" data-panel="${k}"><span class="dot" style="background:${col}"></span>${l}</button>`).join('');
+  const ovs = [['ma5', 'MA5', pal.ma5, 'ma'], ['ma20', 'MA20', pal.ma20, 'ma'], ['ma60', 'MA60', pal.ma60, 'ma'], ['ma120', 'MA120', pal.ma120, 'ma'], ['ma240', 'MA240', pal.ma240, 'ma240'], ['bb', '볼린저밴드', pal.bb, 'bb']];
+  $('#overlayToggles').innerHTML = ovs.map(([k, l, col, term]) =>
+    `<span class="toggle-item"><button type="button" class="chip small toggle ${c.overlays[k] ? '' : 'off'}" data-overlay="${k}"><span class="dot" style="background:${col}"></span>${l}</button>${termQ(term)}</span>`).join('');
+  const pns = [['rsi', 'RSI 14', pal.rsi, 'rsi'], ['macd', 'MACD', pal.macd, 'macd']];
+  $('#panelToggles').innerHTML = pns.map(([k, l, col, term]) =>
+    `<span class="toggle-item"><button type="button" class="chip small toggle ${c.panels[k] ? '' : 'off'}" data-panel="${k}"><span class="dot" style="background:${col}"></span>${l}</button>${termQ(term)}</span>`).join('');
   const zi = zoomIdx(c.zoom), z = ZOOM_LEVELS[zi];
   $('#zoomLabel').textContent = `${z}배`;
   const zOut = $('#chartZoom [data-zoom="out"]'), zIn = $('#chartZoom [data-zoom="in"]');
@@ -2015,12 +2154,12 @@ function renderFavorites() {
         <div class="fav-price"><b>${fmtInt(s.close)}원</b> <span class="${chgClass(s.chg1d)}">${fmtPct(s.chg1d)}</span></div>
       </div>
       <div class="fav-stats">
-        <span>RSI <b>${fmtFixed(s.rsi14, 1)}</b></span>
-        <span>거래량배수 <b>${fmtFixed(s.volRatio20, 2)}</b></span>
-        <span>52주고점비 <b>${fmtPct(s.pctFrom52wHigh, 1)}</b></span>
-        <span>PER <b>${fmtFixed(s.per, 2)}</b></span>
-        <span>PBR <b>${fmtFixed(s.pbr, 2)}</b></span>
-        <span>시총 <b>${fmtCap(s.marketCap)}</b></span>
+        <span>${termTrigger('rsi', 'RSI', 'term-label')} <b>${fmtFixed(s.rsi14, 1)}</b></span>
+        <span>${termTrigger('vol', '거래량배수', 'term-label')} <b>${fmtFixed(s.volRatio20, 2)}</b></span>
+        <span>${termTrigger('high52', '52주고점비', 'term-label')} <b>${fmtPct(s.pctFrom52wHigh, 1)}</b></span>
+        <span>${termTrigger('per', 'PER', 'term-label')} <b>${fmtFixed(s.per, 2)}</b></span>
+        <span>${termTrigger('pbr', 'PBR', 'term-label')} <b>${fmtFixed(s.pbr, 2)}</b></span>
+        <span>${termTrigger('mktcap', '시총', 'term-label')} <b>${fmtCap(s.marketCap)}</b></span>
       </div>
       <div class="fav-badges">${badges}</div>
       <div class="fav-memo"><input type="text" class="fav-memo-input" data-code="${esc(s.code)}" placeholder="메모 (예: 실적 발표 앞두고 지켜보기)" value="${esc(memo)}" maxlength="120" aria-label="${esc(s.name)} 메모"></div>
@@ -2106,7 +2245,7 @@ function renderRankings() {
   cards.forEach(([listId, hintId, arr, sub]) => {
     const box = $(listId);
     const list = (Array.isArray(arr) ? arr : []).filter((x) => x && x.name);
-    $(hintId).textContent = list.length ? `${sub}${rk.asOf ? ' · ' + fmtKst(rk.asOf, 'mdhm') : ''}` : '';
+    $(hintId).textContent = list.length ? `${sub}${rk.asOf ? ' · ' + fmtKst(rk.asOf, 'mdhm') : ''} · 종목을 누르면 차트 팝업` : '';
     if (!list.length) {
       box.innerHTML = '<div class="empty" style="padding:14px 6px">순위 데이터를 불러오지 못했습니다.</div>';
       return;
@@ -2116,17 +2255,18 @@ function renderRankings() {
       const unit = x.price != null && x.price >= 1000 ? fmtInt(x.price) + '원' : (x.price != null ? fmtInt(x.price) + '원' : '-');
       const badge = x.limitUp ? ' ⬆상한' : x.limitDown ? ' ⬇하한' : '';
       const meta = `${esc(x.market || '')} · 거래량 ${fmtVol(x.volume)}`;
-      return `<div class="rank-row">
-        <div class="rank-no">${i + 1}</div>
-        <div class="rank-main">
+      if (x.code) rankItemMap.set(String(x.code), x);
+      return `<button type="button" class="rank-row" data-rank-code="${esc(x.code || '')}" title="${esc(x.name)} 차트 팝업">
+        <span class="rank-no">${i + 1}</span>
+        <span class="rank-main">
           <span class="rank-name">${esc(x.name)}<span class="rank-meta">${badge}</span></span>
           <span class="rank-meta">${meta}</span>
-        </div>
-        <div class="rank-right">
+        </span>
+        <span class="rank-right">
           <span class="rank-price">${unit}</span>
           <span class="rank-pct ${cls}">${fmtPct(x.changePct)}</span>
-        </div>
-      </div>`;
+        </span>
+      </button>`;
     }).join('');
   });
 }
@@ -2178,37 +2318,285 @@ function renderMarket() {
    📖 용어 설명
    ════════════════════════════════════════════════════════════════════════════ */
 const GLOSSARY = [
-  { t: '상한가 · 하한가', d: '하루에 오를 수 있는 최대폭(±30%)까지 오른 가격이 상한가, 내릴 수 있는 최대폭까지 내린 가격이 하한가예요. 보통 상승률·하락률 상위 종목을 이렇게 부릅니다.' },
-  { t: '시가총액', k: '시총', d: '회사 주식 전부를 오늘 주가로 계산한 값이에요. 주가 × 상장 주식 수.' },
-  { t: '종가 · 시가 · 고가 · 저가', d: '그날 마지막으로 거래된 가격이 종가, 처음이 시가, 가장 높았던 값이 고가, 가장 낮았던 값이 저가예요.' },
-  { t: '등락률', d: '전날 종가와 비교해 오늘 종가가 몇 % 올랐는지(+ 빨강) 내렸는지(− 파랑)를 나타내요.' },
-  { t: '거래량', d: '그날 사고팔린 주식 수예요. 거래량 배수는 최근 20일 평균 거래량의 몇 배인지를 뜻해요.' },
-  { t: '이동평균선 (MA)', k: '5 · 20 · 60 · 120 · 240일선', d: '최근 N일 종가의 평균을 이은 선이에요. 짧은 선이 위에서 긴 선이 아래로 차례로 놓인 모양을 정배열이라고 해요.' },
-  { t: '240일선 돌파', d: '어제 종가는 240일선 아래였는데 오늘 종가가 240일선 위로 올라온 날이에요. 긴 흐름이 뒤집히는 신호로 봐요.' },
-  { t: '52주 고가 · 고점 근접도', d: '최근 1년 동안 가장 높았던 가격과, 지금 가격이 그 고점에서 얼마나 가까운지(%).' },
-  { t: 'PER (주가수익비율)', d: '주가 ÷ 주당순이익. 내는 이익에 비해 주가가 싼지 비싼지를 보는 숫자예요. 적자면 표시되지 않아요.' },
-  { t: 'PBR (주가순자산비율)', d: '주가 ÷ 주당순자산. 1보다 작으면 회사 순자산보다 주가가 낮게 거래된다는 뜻이에요.' },
-  { t: 'EPS · BPS', d: 'EPS는 1주당 순이익, BPS는 1주당 순자산이에요. PER·PBR을 계산하는 바탕이 돼요.' },
-  { t: 'ROE (자기자본이익률)', d: '회사가 자기자본으로 1년에 얼마나 이익을 냈는지(%). 높을수록 자본을 잘 굴린다는 뜻이에요.' },
-  { t: '부채비율', d: '빚 ÷ 자기자본(%). 낮을수록 재무가 든든해요.' },
-  { t: '배당수익률', d: '1년 동안 받은 배당금 ÷ 주가(%). 배당이 없으면 표시되지 않아요.' },
-  { t: '외국인 소진율', d: '외국인이 살 수 있는 한도 가운데 이미 가진 비율(%). 높을수록 외국인 지분이 많다는 뜻이에요.' },
-  { t: 'RSI (상대강도지수)', d: '최근 14일 동안 오름세와 내림세의 힘을 0~100으로 나타내요. 70 이상은 과열, 30 이하는 침체로 봐요.' },
-  { t: 'MACD', d: '단기(12일)와 장기(26일) 이동평균의 차이로 추세의 힘을 보는 지표예요. 신호선(9일)과 엇갈릴 때 추세 변화로 읽어요.' },
-  { t: '볼린저밴드', d: '20일 이동평균 위아래로 표준편차 2배만큼 띠를 그린 것. 주가가 띠 끝에 닿으면 평소보다 크게 움직였다는 뜻이에요.' },
-  { t: '조건식', d: '“PER 15 이하 그리고 배당수익률 2% 이상”처럼 종목을 고르는 규칙이에요. 여러 조건을 그리고(AND)·또는(OR)으로 묶어요.' },
-  { t: '코스피 · 코스닥', d: '코스피는 큰 기업 중심의 국내 증시, 코스닥은 중소·성장 기업 중심의 국내 증시예요.' },
-  { t: '테마', d: '반도체·2차전지처럼 같은 재료로 묶여 함께 움직이는 종목 묶음이에요.' },
-  { t: '준실시간', d: '초·분 단위로 바로바로 바뀌는 시세가 아니라, 장중에 약 30분 간격으로 새로 받아 온 시세예요.' },
-  { t: '일봉 (EOD)', d: '하루에 한 번(시가·고가·저가·종가·거래량) 묶어서 그리는 차트의 기본 단위예요.' }
+  { id: 'limit', t: '상한가 · 하한가', d: '하루에 오를 수 있는 최대폭(±30%)까지 오른 가격이 상한가, 내릴 수 있는 최대폭까지 내린 가격이 하한가예요. 보통 상승률·하락률 상위 종목을 이렇게 부릅니다.',
+    tip: '상한가에 간 종목은 사려는 주문이 쏠려 거래가 잘 안 될 수 있어요. 변동성이 큰 날이라 추격 매수는 조심하세요. 시장 현황 탭의 상한가·하한가 10종목 순위에서 오늘의 해당 종목을 볼 수 있어요.',
+    rel: ['vol', 'chg', 'mktcap'] },
+  { id: 'mktcap', t: '시가총액', k: '시총', d: '회사 주식 전부를 오늘 주가로 계산한 값이에요. 주가 × 상장 주식 수.',
+    tip: '이 앱의 데이터는 억원 단위로 계산해요. 예: 10조 = 100,000억원. 시총이 클수록 거래가 많고 가격 변동이 작은 편이에요. 조건식 만들기의 "시총 >= 5조"처럼 조 단위로 직접 입력해도 됩니다.',
+    rel: ['price', 'per', 'pbr', 'vol'] },
+  { id: 'price', t: '종가 · 시가 · 고가 · 저가', d: '그날 마지막으로 거래된 가격이 종가, 처음이 시가, 가장 높았던 값이 고가, 가장 낮았던 값이 저가예요.',
+    tip: '차트의 캔들 하나가 이 네 가격을 담아요. 조건검색과 지표 계산은 모두 그날의 종가를 기준으로 해요.',
+    rel: ['eod', 'chg', 'vol'] },
+  { id: 'chg', t: '등락률', d: '전날 종가와 비교해 오늘 종가가 몇 % 올랐는지(+ 빨강) 내렸는지(− 파랑)를 나타내요.',
+    tip: '+1%면 어제 종가 100,000원짜리가 오늘 101,000원으로 마감했다는 뜻이에요. 이 앱에서는 빨강이 오름, 파랑이 내림이에요.',
+    rel: ['price', 'limit', 'eod'] },
+  { id: 'vol', t: '거래량', d: '그날 사고팔린 주식 수예요. 거래량 배수는 최근 20일 평균 거래량의 몇 배인지를 뜻해요.',
+    tip: '거래량 배수가 2배면 최근 20일 평균보다 두 배 활발했다는 뜻이에요. 가격이 오를 때 거래량이 함께 늘면 신호의 신뢰도가 높아진다고 봐요. 조건식 만들기에 "거래량배수 >= 2"로 넣을 수 있어요.',
+    rel: ['chg', 'price', 'ma'] },
+  { id: 'ma', t: '이동평균선 (MA)', k: '5 · 20 · 60 · 120 · 240일선', d: '최근 N일 종가의 평균을 이은 선이에요. 짧은 선이 위에서 긴 선이 아래로 차례로 놓인 모양을 정배열이라고 해요.',
+    tip: 'MA20은 최근 한 달, MA60은 약 석 달, MA240은 약 1년(240거래일) 평균선이에요. 차트 분석에서 MA 버튼을 켜고 끄며 선을 직접 볼 수 있어요.',
+    rel: ['ma240', 'cross', 'bb'] },
+  { id: 'ma240', t: '240일선 돌파', d: '어제 종가는 240일선 아래였는데 오늘 종가가 240일선 위로 올라온 날이에요. 긴 흐름이 뒤집히는 신호로 봐요.',
+    tip: '1년 평균선 위로 올라섰는지가 중장기 추세 전환의 기준이 돼요. 조건검색의 기본 조건식 "240일선 돌파 (당일)"로 오늘 돌파한 종목을 찾을 수 있어요.',
+    rel: ['ma', 'cross', 'vol'] },
+  { id: 'high52', t: '52주 고가 · 고점 근접도', d: '최근 1년 동안 가장 높았던 가격과, 지금 가격이 그 고점에서 얼마나 가까운지(%).',
+    tip: '고점 근접도가 0%면 52주 최고가, -5%면 고점에서 5% 아래란 뜻이에요. 기본 조건식 "52주 신고가 근접 (-5% 이내)"가 이 값을 써요.',
+    rel: ['price', 'chg'] },
+  { id: 'per', t: 'PER (주가수익비율)', d: '주가 ÷ 주당순이익. 내는 이익에 비해 주가가 싼지 비싼지를 보는 숫자예요. 적자면 표시되지 않아요.',
+    tip: '같은 업종의 평균 PER과 비교해서 보세요. 낮다고 무조건 싼 건 아니고, 업종마다 보통 수준이 달라요. 조건식의 "튼튼한 우량주"는 PER 0~15배를 써요.',
+    rel: ['pbr', 'eps', 'roe'] },
+  { id: 'pbr', t: 'PBR (주가순자산비율)', d: '주가 ÷ 주당순자산. 1보다 작으면 회사 순자산보다 주가가 낮게 거래된다는 뜻이에요.',
+    tip: '1배 아래면 회사를 통째로 판 가치(순자산)보다 시가총액이 작다는 뜻이지만, 업종마다 기준이 달라요.',
+    rel: ['per', 'eps', 'roe'] },
+  { id: 'eps', t: 'EPS · BPS', d: 'EPS는 1주당 순이익, BPS는 1주당 순자산이에요. PER·PBR을 계산하는 바탕이 돼요.',
+    tip: 'PER = 주가 ÷ EPS, PBR = 주가 ÷ BPS 로 계산돼요. 주가가 그대로여도 이익·순자산이 줄면 PER·PBR은 올라가요.',
+    rel: ['per', 'pbr'] },
+  { id: 'roe', t: 'ROE (자기자본이익률)', d: '회사가 자기자본으로 1년에 얼마나 이익을 냈는지(%). 높을수록 자본을 잘 굴린다는 뜻이에요.',
+    tip: '일반적으로 15% 이상이면 자본을 효율적으로 굴리는 편으로 봐요. 업종마다 평균이 달라 같은 업종끼리 비교하는 게 좋아요.',
+    rel: ['per', 'pbr', 'debt'] },
+  { id: 'debt', t: '부채비율', d: '빚 ÷ 자기자본(%). 낮을수록 재무가 든든해요.',
+    tip: '100% 이하면 빚이 자기자본보다 적다는 뜻이에요. 금융·건설처럼 원래 높은 업종도 있으니 업종 평균과 함께 보세요.',
+    rel: ['roe', 'pbr'] },
+  { id: 'div', t: '배당수익률', d: '1년 동안 받은 배당금 ÷ 주가(%). 배당이 없으면 표시되지 않아요.',
+    tip: '예: 주가 10,000원, 1년 배당 300원이면 배당수익률 3%예요. 배당금은 회사가 줄이거나 없앨 수도 있어요.',
+    rel: ['per', 'price'] },
+  { id: 'foreign', t: '외국인 소진율', d: '외국인이 살 수 있는 한도 가운데 이미 가진 비율(%). 높을수록 외국인 지분이 많다는 뜻이에요.',
+    tip: '외국인 보유 한도가 있는 종목에서 의미가 커요. 한도가 다 찼으면 외국인이 더 사기 어려워요. 조건식의 "튼튼한 우량주"는 15% 이상을 써요.',
+    rel: ['mktcap', 'vol'] },
+  { id: 'rsi', t: 'RSI (상대강도지수)', d: '최근 14일 동안 오름세와 내림세의 힘을 0~100으로 나타내요. 70 이상은 과열, 30 이하는 침체로 봐요.',
+    tip: '30 이하는 많이 빠졌다는 신호, 70 이상은 많이 올랐다는 신호로 봐요. 추세가 강하면 30~70 사이에 오래 머무를 수도 있어요. 기본 조건식 "RSI 과매도 반등 후보"는 RSI 35 이하를 써요.',
+    rel: ['macd', 'bb'] },
+  { id: 'macd', t: 'MACD', d: '단기(12일)와 장기(26일) 이동평균의 차이로 추세의 힘을 보는 지표예요. 신호선(9일)과 엇갈릴 때 추세 변화로 읽어요.',
+    tip: 'MACD 선이 신호선을 아래에서 위로 뚫으면 골든크로스, 위에서 아래로 뚫으면 데드크로스로 봐요. 히스토그램은 두 선의 차이예요.',
+    rel: ['rsi', 'ma', 'cross'] },
+  { id: 'bb', t: '볼린저밴드', d: '20일 이동평균 위아래로 표준편차 2배만큼 띠를 그린 것. 주가가 띠 끝에 닿으면 평소보다 크게 움직였다는 뜻이에요.',
+    tip: '주가가 밴드 위쪽에 닿으면 단기 과열, 아래쪽에 닿으면 단기 침체로 해석하는 경우가 많아요. 밴드 폭이 좁아지면 큰 변동이 오기 전일 수 있어요.',
+    rel: ['ma', 'rsi'] },
+  { id: 'cross', t: '골든크로스 · 데드크로스', d: '짧은 이동평균선이 긴 이동평균선을 아래에서 위로 뚫으면 골든크로스, 위에서 아래로 뚫으면 데드크로스예요. 이 앱의 "골든크로스 (당일)" 조건은 MA5가 MA20을 위로 뚫은 날을 찾아요.',
+    tip: '거래량이 함께 늘면 신호의 신뢰도가 높아져요. 240일선 돌파처럼 긴 이동평균과 엮인 신호도 같이 보면 좋아요.',
+    rel: ['ma', 'ma240', 'macd', 'vol'] },
+  { id: 'formula', t: '조건식', d: '“PER 15 이하 그리고 배당수익률 2% 이상”처럼 종목을 고르는 규칙이에요. 여러 조건을 그리고(AND)·또는(OR)으로 묶어요.',
+    tip: '⚙️ 조건식 만들기에서 조건을 추가하고 저장하면 🔍 조건식 검색에서 바로 쓸 수 있어요. 직접 입력란에 "PER <= 10, 배당 >= 3%"처럼 한 번에 넣을 수도 있어요.',
+    rel: ['eod', 'quasi'] },
+  { id: 'market', t: '코스피 · 코스닥', d: '코스피는 큰 기업 중심의 국내 증시, 코스닥은 중소·성장 기업 중심의 국내 증시예요.',
+    tip: '이 앱의 시세·조건검색 데이터는 KOSPI·KOSDAQ 시가총액 상위 110종목이에요. 시장 현황 첫 화면에서 두 지수의 오늘 흐름을 볼 수 있어요.',
+    rel: ['mktcap', 'theme'] },
+  { id: 'theme', t: '테마', d: '반도체·2차전지처럼 같은 재료로 묶여 함께 움직이는 종목 묶음이에요.',
+    tip: '같은 테마 종목들은 함께 움직이는 경우가 많아요. 대표 종목의 움직임을 같이 보면 흐름을 읽기 쉬워요.',
+    rel: ['market', 'vol'] },
+  { id: 'quasi', t: '준실시간', d: '초·분 단위로 바로바로 바뀌는 시세가 아니라, 장중에 약 30분 간격으로 새로 받아 온 시세예요.',
+    tip: '이 앱은 평일 장중(09:00~15:30) 약 30분 간격과 장 마감 직후(16:00), 최종 확정(20:30)에 데이터를 갱신해요. 빠른 매매 판단에는 쓰지 마세요.',
+    rel: ['eod', 'price'] },
+  { id: 'eod', t: '일봉 (EOD)', d: '하루에 한 번(시가·고가·저가·종가·거래량) 묶어서 그리는 차트의 기본 단위예요.',
+    tip: 'EOD는 End Of Day(하루 마감)의 약자예요. 이 앱의 차트와 조건검색은 모두 일봉 종가 기준이에요.',
+    rel: ['price', 'chg', 'quasi'] }
 ];
+const GLOSSARY_MAP = new Map(GLOSSARY.map((g) => [g.id, g]));
+
+/* 용어 사전 항목을 누를 수 있는 버튼으로 바꾸는 도우미 */
+function termTrigger(term, label, cls = 'term-link') {
+  const g = GLOSSARY_MAP.get(term);
+  if (!g) return esc(label);
+  return `<button type="button" class="${cls}" data-term="${term}" title="${esc(g.t)} 용어 설명">${esc(label)}</button>`;
+}
+function termQ(term) {
+  const g = GLOSSARY_MAP.get(term);
+  if (!g) return '';
+  return `<button type="button" class="term-q" data-term="${term}" title="${esc(g.t)} 용어 설명" aria-label="${esc(g.t)} 용어 설명">?</button>`;
+}
+/* 조건식의 규칙을 용어 버튼이 섞인 HTML 로 (조건식 카드용) */
+function formulaRulesHtml(f) {
+  if (f.all) return '조건 없음 (전체 종목)';
+  if (!f.rules || !f.rules.length) return '조건 없음';
+  const joiner = f.logic === 'OR' ? ' 또는 ' : ' 그리고 ';
+  return f.rules.map((r) => {
+    const fld = FIELD_MAP[r.field];
+    const tm = fld && fld.term;
+    if (tm && GLOSSARY_MAP.has(tm)) {
+      return `<button type="button" class="term-link" data-term="${tm}" title="${esc(GLOSSARY_MAP.get(tm).t)} 용어 설명">${esc(ruleText(r))}</button>`;
+    }
+    return esc(ruleText(r));
+  }).join(joiner);
+}
+
 function renderGlossary() {
   const q = state.glossaryQuery.trim().toLowerCase();
   const list = $('#glossaryList');
   if (!list) return;
   const items = GLOSSARY.filter((g) => !q || g.t.toLowerCase().includes(q) || (g.k && g.k.toLowerCase().includes(q)) || g.d.toLowerCase().includes(q));
   if (!items.length) { list.innerHTML = '<div class="gl-empty">찾는 용어가 없어요. 다른 말로 찾아 보세요.</div>'; return; }
-  list.innerHTML = items.map((g) => `<div class="gl-item"><div class="gl-t">${esc(g.t)}${g.k ? ` <span class="gl-k">${esc(g.k)}</span>` : ''}</div><div class="gl-d">${esc(g.d)}</div></div>`).join('');
+  list.innerHTML = items.map((g) => `<button type="button" class="gl-item" data-term="${esc(g.id)}" title="${esc(g.t)} 용어 팝업으로 보기"><div class="gl-t">${esc(g.t)}${g.k ? ` <span class="gl-k">${esc(g.k)}</span>` : ''}</div><div class="gl-d">${esc(g.d)}</div></button>`).join('');
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   🪟 팝업 모달 — 차트 분석 팝업(기업 클릭) · 용어 설명 팝업(용어 클릭)
+   ════════════════════════════════════════════════════════════════════════════ */
+const modalStack = [];
+function topModal() { return modalStack.length ? modalStack[modalStack.length - 1] : null; }
+function openModalEl(el) {
+  if (!el || !el.hidden) return;
+  el.hidden = false;
+  modalStack.push(el);
+  document.body.classList.add('modal-open');
+}
+function closeModalEl(el) {
+  if (!el || el.hidden) return;
+  el.hidden = true;
+  const i = modalStack.indexOf(el);
+  if (i >= 0) modalStack.splice(i, 1);
+  if (!modalStack.length) document.body.classList.remove('modal-open');
+}
+
+/* ── 용어 설명 팝업 ── */
+function renderTermModal(term) {
+  if (!term) return;
+  $('#termModalTitle').innerHTML = `${esc(term.t)}${term.k ? ` <span class="tm-k">${esc(term.k)}</span>` : ''}`;
+  const rel = (term.rel || []).map((id) => GLOSSARY_MAP.get(id)).filter(Boolean);
+  $('#termModalBody').innerHTML =
+    `<div class="tm-def">${esc(term.d)}</div>` +
+    (term.tip ? `<div class="tm-tip"><b>💡 활용 팁</b><p>${esc(term.tip)}</p></div>` : '') +
+    (rel.length ? `<div class="tm-rel"><span class="tm-rel-label">관련 용어 — 누르면 바로 이동</span><div class="chips">` +
+      rel.map((g) => `<button type="button" class="chip small tm-rel-chip" data-term-jump="${esc(g.id)}">${esc(g.t)}</button>`).join('') +
+      `</div></div>` : '');
+}
+function openTermModal(id) {
+  const term = GLOSSARY_MAP.get(id);
+  if (!term) return;
+  renderTermModal(term);
+  openModalEl($('#termModal'));
+  $('#termModalBody').scrollTop = 0;
+}
+function closeTermModal() { closeModalEl($('#termModal')); }
+
+/* ── 차트 분석 팝업 ── */
+const chartModal = { isOpen: false, code: null, prevCode: undefined, fallback: null };
+const rankItemMap = new Map();   // 시장 현황 순위 종목(코드 → 항목) — 110종목 밖 종목의 안내 팝업용
+
+function renderChartModalHead(stock) {
+  const fav = !!state.favorites[stock.code];
+  const cls = chgClass(stock.chg1d);
+  const prev = prevCloseOf(stock);
+  const diff = prev != null ? stock.close - prev : null;
+  $('#chartModalHead').innerHTML = `
+    <div class="cm-head-main">
+      <div class="cm-title"><h3 id="chartModalTitle">${esc(stock.name)}</h3><span class="cm-code">${esc(stock.code)} · ${esc(stock.market)}</span></div>
+      <div class="cm-stats">
+        <span class="cm-price">${fmtInt(stock.close)}원</span>
+        <span class="cm-chg ${cls}">${diff != null ? (diff > 0 ? '+' : '') + fmtInt(diff) + '원 ' : ''}(${fmtPct(stock.chg1d)})</span>
+        <span class="cm-cap">시가총액 ${fmtCap(stock.marketCap)}</span>
+      </div>
+    </div>
+    <div class="cm-actions">
+      <button type="button" id="chartModalFav" class="btn sm ${fav ? 'fav-on' : ''}">${fav ? '★ 관심종목 해제' : '☆ 관심종목 등록'}</button>
+      <button type="button" id="chartModalFull" class="btn sm ghost">전체 화면으로 보기</button>
+      <button type="button" id="chartModalClose" class="icon-btn cm-close" aria-label="닫기" title="닫기">×</button>
+    </div>`;
+}
+
+function openChartModal(code) {
+  const stock = state.byCode.get(code);
+  if (!stock) return false;
+  if (chartModal.isOpen) return true;
+  chartModal.isOpen = true;
+  chartModal.code = code;
+  chartModal.fallback = null;
+  chartModal.prevCode = state.chart.code || null;
+  // 차트 분석 탭의 요약 카드·차트 패널을 팝업 안으로 옮겨 같은 컨트롤·그리기를 그대로 쓴다 (닫을 때 원위치 복구)
+  const mount = $('#chartModalMount');
+  mount.appendChild($('#summaryCard'));
+  mount.appendChild($('#chartPanel'));
+  renderChartModalHead(stock);
+  state.chart.code = code;
+  state.chart.hover = null;
+  state.chart.geom = null;
+  $('#chartTooltip').hidden = true;
+  renderSummary(stock);
+  renderChartControls();
+  openModalEl($('#chartModal'));
+  const body = $('#chartModalBody'); if (body) body.scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (chartModal.isOpen) drawChart(); }));
+  return true;
+}
+
+function openFallbackModal(item) {
+  if (!item || chartModal.isOpen) return;
+  chartModal.isOpen = true;
+  chartModal.code = null;
+  chartModal.fallback = item;
+  chartModal.prevCode = state.chart.code || null;
+  const cls = chgClass(item.changePct);
+  const priceTxt = item.price != null ? fmtInt(item.price) + '원' : '-';
+  const diffTxt = item.change != null ? (item.change > 0 ? '+' : '') + fmtInt(item.change) + '원' : '-';
+  const naver = item.code ? `https://finance.naver.com/item/main.naver?code=${encodeURIComponent(item.code)}` : '';
+  $('#chartModalHead').innerHTML = `
+    <div class="cm-head-main">
+      <div class="cm-title"><h3 id="chartModalTitle">${esc(item.name || '종목')}</h3><span class="cm-code">${esc(item.code || '')}${item.market ? ' · ' + esc(item.market) : ''}</span></div>
+      <div class="cm-stats">
+        <span class="cm-price">${priceTxt}</span>
+        <span class="cm-chg ${cls}">${fmtPct(item.changePct)}</span>
+        <span class="cm-cap">시가총액 -</span>
+      </div>
+    </div>
+    <div class="cm-actions">
+      <button type="button" id="chartModalClose" class="icon-btn cm-close" aria-label="닫기" title="닫기">×</button>
+    </div>`;
+  $('#chartModalMount').innerHTML = `
+    <div class="cm-notice"><span aria-hidden="true">ℹ️</span><span>이 종목은 110개 기본 데이터에 포함되지 않아 상세 차트를 불러올 수 없어요.</span></div>
+    <div class="summary-grid">
+      <div class="stat"><span>현재가</span><b>${priceTxt}</b></div>
+      <div class="stat"><span>등락률</span><b class="${cls}">${fmtPct(item.changePct)}</b></div>
+      <div class="stat"><span>전일 대비</span><b class="${cls}">${diffTxt}</b></div>
+      <div class="stat"><span>거래량</span><b>${item.volume != null ? fmtCompact(item.volume) + '주' : '-'}</b></div>
+    </div>
+    ${naver ? `<div class="cm-fallback-actions"><a class="btn primary" href="${naver}" target="_blank" rel="noopener noreferrer">네이버 증권에서 차트 보기 ↗</a></div>
+    <div class="chart-hint">네이버 증권 새 창에서 이 종목의 차트와 시세를 볼 수 있어요. 이 앱의 조건검색·차트 데이터는 110종목 기준이에요.</div>` : ''}`;
+  openModalEl($('#chartModal'));
+  const body = $('#chartModalBody'); if (body) body.scrollTop = 0;
+}
+
+function closeChartModal() {
+  if (!chartModal.isOpen) return;
+  const wasFallback = !!chartModal.fallback;
+  chartModal.isOpen = false;
+  chartModal.code = null;
+  chartModal.fallback = null;
+  const tab = $('#tab-chart'), sum = $('#summaryCard'), pan = $('#chartPanel');
+  if (wasFallback) {
+    $('#chartModalMount').innerHTML = '';
+  } else {
+    tab.appendChild(sum);
+    tab.appendChild(pan);
+  }
+  closeModalEl($('#chartModal'));
+  // 차트 분석 탭이 원래 보여 주던 종목으로 되돌린다
+  const prev = (chartModal.prevCode && state.byCode.has(chartModal.prevCode)) ? chartModal.prevCode : null;
+  chartModal.prevCode = undefined;
+  state.chart.code = prev;
+  state.chart.hover = null;
+  state.chart.geom = null;
+  $('#chartTooltip').hidden = true;
+  renderSummary(prev ? state.byCode.get(prev) : null);
+  renderChartControls();
+  if (prev) $('#chartStockSelect').value = prev;
+  if (state.activeTab === 'chart' && prev) requestAnimationFrame(() => drawChart());
+}
+
+function chartModalToFull() {
+  const code = chartModal.code;
+  if (!code) return;
+  closeChartModal();
+  openChart(code, true);
+}
+
+function onChartModalFav() {
+  const code = chartModal.code;
+  if (!code) return;
+  const stock = state.byCode.get(code);
+  if (!stock) return;
+  toggleFavorite(code);
+  renderChartModalHead(stock);
+  renderSummary(stock);
+  if (state.activeTab === 'favorites') renderFavorites();
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -2230,7 +2618,7 @@ function bindEvents() {
   $('#screenerSort').addEventListener('change', (e) => { state.screenerSort = e.target.value; savePrefs(); renderScreener(); });
   $('#screenerTable').addEventListener('click', (e) => {
     const row = e.target.closest('.stock-row[data-code]');
-    if (row) openChart(row.dataset.code, true);
+    if (row) openChartModal(row.dataset.code);
   });
 
   // ⚙️ 조건식 만들기
@@ -2316,7 +2704,7 @@ function bindEvents() {
   $('#btnDeleteEditing').addEventListener('click', () => { if (state.editingId) deleteFormulaById(state.editingId); });
   $('#previewChips').addEventListener('click', (e) => {
     const b = e.target.closest('[data-preview-code]');
-    if (b) openChart(b.dataset.previewCode, true);
+    if (b) openChartModal(b.dataset.previewCode);
   });
 
   // 📈 차트
@@ -2329,6 +2717,7 @@ function bindEvents() {
   $('#summaryCard').addEventListener('click', (e) => {
     const b = e.target.closest('[data-badge-formula]');
     if (!b) return;
+    if (chartModal.isOpen) closeChartModal();   // 팝업 안에서 눌렀으면 팝업을 닫고 검색 탭으로
     selectFormula(b.dataset.badgeFormula);
     switchTab('screener');
   });
@@ -2387,10 +2776,16 @@ function bindEvents() {
   });
   $('#favList').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-action]');
-    if (!b) return;
-    const code = b.dataset.code;
-    if (b.dataset.action === 'chart') openChart(code, true);
-    else if (b.dataset.action === 'remove') { toggleFavorite(code); renderFavorites(); if (state.chart.code === code) renderSummary(state.byCode.get(code)); }
+    if (b) {
+      const code = b.dataset.code;
+      if (b.dataset.action === 'chart') openChartModal(code);
+      else if (b.dataset.action === 'remove') { toggleFavorite(code); renderFavorites(); if (state.chart.code === code) renderSummary(state.byCode.get(code)); }
+      return;
+    }
+    // 분류(select)·메모 입력·버튼 등 내부 컨트롤 클릭은 카드 클릭으로 보지 않는다
+    if (e.target.closest('select, input, textarea, label, a')) return;
+    const card = e.target.closest('.fav-card[data-code]');
+    if (card) openChartModal(card.dataset.code);
   });
   $('#favGroups').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -2468,16 +2863,56 @@ function bindEvents() {
   });
 
 
+  // 🏠 시장 현황 — 순위 행 클릭 → 차트 팝업(110종목 밖이면 안내 팝업)
+  $('#mktRanking').addEventListener('click', (e) => {
+    const row = e.target.closest('.rank-row[data-rank-code]');
+    if (!row) return;
+    const code = row.dataset.rankCode || '';
+    if (code && state.byCode.has(code)) openChartModal(code);
+    else openFallbackModal(rankItemMap.get(code) || { code, name: (row.querySelector('.rank-name') || {}).textContent || '' });
+  });
+
+  // 🪟 팝업 모달 — 용어 트리거(전역 캡처) · 닫기 · Escape
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('[data-term]') : null;
+    if (!t) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openTermModal(t.dataset.term);
+  }, true);
+  $('#termModalClose').addEventListener('click', closeTermModal);
+  $('#termModalBody').addEventListener('click', (e) => {
+    const j = e.target.closest('[data-term-jump]');
+    if (!j) return;
+    renderTermModal(GLOSSARY_MAP.get(j.dataset.termJump));
+    $('#termModalBody').scrollTop = 0;
+  });
+  $('#chartModalHead').addEventListener('click', (e) => {
+    if (e.target.closest('#chartModalClose')) closeChartModal();
+    else if (e.target.closest('#chartModalFav')) onChartModalFav();
+    else if (e.target.closest('#chartModalFull')) chartModalToFull();
+  });
+  $('#chartModal').addEventListener('click', (e) => { if (e.target === e.currentTarget && topModal() === e.currentTarget) closeChartModal(); });
+  $('#termModal').addEventListener('click', (e) => { if (e.target === e.currentTarget && topModal() === e.currentTarget) closeTermModal(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const top = topModal();
+    if (!top) return;
+    e.preventDefault();
+    if (top.id === 'termModal') closeTermModal();
+    else if (top.id === 'chartModal') closeChartModal();
+  });
+
   // 창 크기 변화 → 차트 다시 그리기
   let rafId = null;
   const onResize = () => {
     cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(() => { if (state.activeTab === 'chart') drawChart(); });
+    rafId = requestAnimationFrame(() => { if (state.activeTab === 'chart' || chartModal.isOpen) drawChart(); });
   };
   window.addEventListener('resize', onResize);
   if ('ResizeObserver' in window) new ResizeObserver(onResize).observe($('#chartWrap'));
   window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
-    if (!state.prefs.theme) { applyTheme(); if (state.activeTab === 'chart') drawChart(); }
+    if (!state.prefs.theme) { applyTheme(); if (state.activeTab === 'chart' || chartModal.isOpen) drawChart(); }
   });
 }
 
