@@ -793,15 +793,15 @@ const PRESETS = [
 
 /* 차트 팔레트 (라이트 / 다크) */
 const PALETTE = {
-  light: { up: '#e4293a', down: '#3182f6', ma5: '#d97706', ma20: '#db2777', ma60: '#7c3aed', ma120: '#0891b2',
+  light: { up: '#e4293a', down: '#3182f6', ma5: '#d97706', ma20: '#db2777', ma60: '#7c3aed', ma120: '#0891b2', ma240: '#16a34a',
            bb: '#64748b', rsi: '#7c3aed', macd: '#d97706', sig: '#2563eb', grid: '#e7eaee', axis: '#7a8594',
            cross: '#94a3b8', badgeBg: '#3182f6', label: '#5b6675' },
-  dark:  { up: '#ff5d6c', down: '#4c9aff', ma5: '#fbbf24', ma20: '#f472b6', ma60: '#a78bfa', ma120: '#22d3ee',
+  dark:  { up: '#ff5d6c', down: '#4c9aff', ma5: '#fbbf24', ma20: '#f472b6', ma60: '#a78bfa', ma120: '#22d3ee', ma240: '#4ade80',
            bb: '#94a3b8', rsi: '#a78bfa', macd: '#fbbf24', sig: '#60a5fa', grid: '#232b36', axis: '#8b97a6',
            cross: '#64748b', badgeBg: '#4c9aff', label: '#a3afbd' },
 };
 const currentPalette = () => PALETTE[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
-const RANGE_BARS = { '1M': 22, '3M': 65, '6M': 125, '1Y': 250 };
+const RANGE_BARS = { '1M': 22, '3M': 65, '6M': 125, '1Y': 250, '3Y': 750 };
 
 /* ──────────────── 앱 상태 ──────────────── */
 const state = {
@@ -814,7 +814,7 @@ const state = {
     theme: null,
     selectedFormula: 'preset:maAligned',
     sort: 'marketCap_desc',
-    chart: { range: '6M', overlays: { ma5: true, ma20: true, ma60: true, ma120: false, bb: false }, panels: { rsi: true, macd: true } },
+    chart: { range: '6M', overlays: { ma5: true, ma20: true, ma60: true, ma120: false, ma240: false, bb: false }, panels: { rsi: true, macd: true } },
   },
   selectedFormulaId: 'preset:maAligned',
   glossaryQuery: '',
@@ -1436,7 +1436,7 @@ function getIndicators(code) {
   const mc = macdSeries(closes);
   const obj = {
     ma5: ex(smaSeries(closes, 5)), ma20: ex(smaSeries(closes, 20)),
-    ma60: ex(smaSeries(closes, 60)), ma120: ex(smaSeries(closes, 120)),
+    ma60: ex(smaSeries(closes, 60)), ma120: ex(smaSeries(closes, 120)), ma240: ex(smaSeries(closes, 240)),
     bbUpper: ex(bb.upper), bbMid: ex(bb.mid), bbLower: ex(bb.lower),
     rsi: ex(rsiSeries(closes, 14)),
     macd: ex(mc.macd), macdSignal: ex(mc.signal), macdHist: ex(mc.hist),
@@ -1502,9 +1502,9 @@ function renderSummary(stock) {
 function renderChartControls() {
   const c = state.prefs.chart;
   const pal = currentPalette();
-  $('#rangeButtons').innerHTML = [['1M', '1개월'], ['3M', '3개월'], ['6M', '6개월'], ['1Y', '1년']]
+  $('#rangeButtons').innerHTML = [['1M', '1개월'], ['3M', '3개월'], ['6M', '6개월'], ['1Y', '1년'], ['3Y', '3년']]
     .map(([k, l]) => `<button type="button" data-range="${k}" class="${c.range === k ? 'active' : ''}">${l}</button>`).join('');
-  const ovs = [['ma5', 'MA5', pal.ma5], ['ma20', 'MA20', pal.ma20], ['ma60', 'MA60', pal.ma60], ['ma120', 'MA120', pal.ma120], ['bb', '볼린저밴드', pal.bb]];
+  const ovs = [['ma5', 'MA5', pal.ma5], ['ma20', 'MA20', pal.ma20], ['ma60', 'MA60', pal.ma60], ['ma120', 'MA120', pal.ma120], ['ma240', 'MA240', pal.ma240], ['bb', '볼린저밴드', pal.bb]];
   $('#overlayToggles').innerHTML = ovs.map(([k, l, col]) =>
     `<button type="button" class="chip small toggle ${c.overlays[k] ? '' : 'off'}" data-overlay="${k}"><span class="dot" style="background:${col}"></span>${l}</button>`).join('');
   const pns = [['rsi', 'RSI 14', pal.rsi], ['macd', 'MACD', pal.macd]];
@@ -1595,6 +1595,7 @@ function drawChart() {
     if (ov.ma20) consider(ind.ma20[i]);
     if (ov.ma60) consider(ind.ma60[i]);
     if (ov.ma120) consider(ind.ma120[i]);
+    if (ov.ma240) consider(ind.ma240[i]);
     if (ov.bb) { consider(ind.bbUpper[i]); consider(ind.bbLower[i]); }
   }
   if (!isFinite(pMin) || !isFinite(pMax)) return;
@@ -1667,6 +1668,7 @@ function drawChart() {
   if (ov.ma20) drawSeries(ind.ma20, pal.ma20, yP, 1.7);
   if (ov.ma60) drawSeries(ind.ma60, pal.ma60, yP, 1.7);
   if (ov.ma120) drawSeries(ind.ma120, pal.ma120, yP, 1.7);
+  if (ov.ma240) drawSeries(ind.ma240, pal.ma240, yP, 1.7);
 
   /* ── 거래량 ── */
   let vMax = 0;
@@ -1807,6 +1809,7 @@ function tooltipHTML(stock, ind, i) {
   if (ov.ma20) { const s = ma('MA20', ind.ma20); if (s) lines.push(s); }
   if (ov.ma60) { const s = ma('MA60', ind.ma60); if (s) lines.push(s); }
   if (ov.ma120) { const s = ma('MA120', ind.ma120); if (s) lines.push(s); }
+  if (ov.ma240) { const s = ma('MA240', ind.ma240); if (s) lines.push(s); }
   if (ov.bb && ind.bbUpper[i] != null) lines.push(`<span><i>BB</i> ${fmtInt(ind.bbLower[i])} ~ ${fmtInt(ind.bbUpper[i])}</span>`);
   if (pn.rsi && ind.rsi[i] != null) lines.push(`<span><i>RSI</i> ${ind.rsi[i].toFixed(1)}</span>`);
   if (pn.macd && ind.macd[i] != null) lines.push(`<span><i>MACD</i> ${axisVal(ind.macd[i])}</span><span><i>신호</i> ${ind.macdSignal[i] != null ? axisVal(ind.macdSignal[i]) : '-'}</span><span><i>히스</i> ${ind.macdHist[i] != null ? axisVal(ind.macdHist[i]) : '-'}</span>`);

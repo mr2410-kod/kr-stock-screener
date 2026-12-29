@@ -4,14 +4,14 @@
 
 역할
  1. 네이버 금융 공개 시세로 KOSPI · KOSDAQ 시가총액 상위 보통주 목록을 만든다.
- 2. 종목마다 일봉 OHLCV(기본 약 1년 반, 380거래일 보관)를 받아온다.
+ 2. 종목마다 일봉 OHLCV(기본 약 3년, 760거래일 보관)를 받아온다.
  3. 종목마다 PER · PBR · EPS · BPS · 배당수익률 · 외인소진율을 받아온다.
  4. 이동평균 · 거래량배수 · RSI · MACD · 볼린저밴드 · 52주 고저 등을 계산해
     data/stocks.json 한 파일로 저장한다.
 
 사용법
     python3 scripts/fetch_data.py                 # 기본: data/stocks.json 생성
-    python3 scripts/fetch_data.py --bars 380      # 보관 거래일 수
+    python3 scripts/fetch_data.py --bars 760      # 보관 거래일 수
     python3 scripts/fetch_data.py --top-kospi 70 --top-kosdaq 40
 
 외부 패키지 없이 파이썬 3.10+ 표준 라이브러리만 사용한다.
@@ -501,8 +501,8 @@ def process_stock(entry: dict, rows: list[tuple], val: dict,
 def main() -> int:
     ap = argparse.ArgumentParser(description="한국 주식 일봉·지표 데이터 수집")
     ap.add_argument("--out", default="data/stocks.json", help="출력 JSON 경로")
-    ap.add_argument("--bars", type=int, default=380, help="보관할 최근 거래일 수 (기본 380)")
-    ap.add_argument("--calendar-days", type=int, default=720, help="오늘부터 거슬러 받을 달력일 수")
+    ap.add_argument("--bars", type=int, default=760, help="보관할 최근 거래일 수 (기본 760)")
+    ap.add_argument("--calendar-days", type=int, default=1200, help="오늘부터 거슬러 받을 달력일 수")
     ap.add_argument("--top-kospi", type=int, default=70, help="KOSPI 시총 상위 보통주 수")
     ap.add_argument("--top-kosdaq", type=int, default=40, help="KOSDAQ 시총 상위 보통주 수")
     ap.add_argument("--workers", type=int, default=4, help="동시 요청 수")
