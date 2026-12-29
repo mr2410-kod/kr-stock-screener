@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-한국 주식 조건검색기 — 일봉 · 지표 · 밸류에이션 데이터 수집 스크립트 (MIT)
+주식조건검색 — 일봉 · 지표 · 밸류에이션 데이터 수집 스크립트 (MIT)
 
 역할
  1. 네이버 금융 공개 시세로 KOSPI · KOSDAQ 시가총액 상위 보통주 목록을 만든다.
@@ -587,7 +587,7 @@ def main() -> int:
                                       "marketCap", "rsi14", "ma120", "volRatio20", "high52w")}
 
     meta = {
-        "name": "한국 주식 조건검색기 데이터",
+        "name": "주식조건검색 데이터",
         "schemaVersion": 1,
         "updatedAt": datetime.now(KST).isoformat(timespec="seconds"),
         "marketDate": dates[-1],

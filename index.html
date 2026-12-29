@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>한국 주식 조건검색기 — 조건식·차트 분석</title>
-<meta name="description" content="조건식을 직접 만들고 실행하는 무료 한국 주식 조건검색기. 캔들 차트·이동평균선·볼린저밴드·RSI·MACD 분석. 일봉(EOD) 기준, 주문 기능 없음, MIT 라이선스.">
+<title>주식조건검색 — 조건식·차트 분석</title>
+<meta name="description" content="조건식을 직접 만들고 실행하는 무료 주식조건검색. 캔들 차트·이동평균선·볼린저밴드·RSI·MACD 분석. 일봉(EOD) 기준, 주문 기능 없음, MIT 라이선스.">
 <meta name="theme-color" content="#1d4ed8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="주식검색기">
+<meta name="apple-mobile-web-app-title" content="주식조건검색">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
@@ -441,8 +441,8 @@ input::placeholder{ color:var(--muted); opacity:.75; }
     <div class="brand">
       <img src="icon.svg" alt="">
       <div class="bt">
-        <b>한국 주식 조건검색기</b>
-        <span>조건식 · 차트 분석 · 무료 오픈소스 (MIT)</span>
+        <b>주식조건검색</b>
+        <span>조건검색 · 조건식 · 차트 분석 · 무료 오픈소스 (MIT)</span>
       </div>
     </div>
     <div class="header-right">
@@ -459,7 +459,7 @@ input::placeholder{ color:var(--muted); opacity:.75; }
   </button>
   <button class="tab-btn" data-tab="screener">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
-    <span>조건식 검색</span>
+    <span>조건검색</span>
   </button>
   <button class="tab-btn" data-tab="builder">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="8.5" cy="17" r="2.2"/></svg>
@@ -658,7 +658,7 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 <script>
 'use strict';
 /* ════════════════════════════════════════════════════════════════════════════
-   한국 주식 조건검색기 (MIT License © 2026 이용수 / mr2410-kod)
+   주식조건검색 (MIT License © 2026 이용수 / mr2410-kod)
    - 단일 파일 앱: 외부 CDN·프레임워크 없이 브라우저에서 그대로 동작합니다.
    - 데이터: ./data/stocks.json (scripts/fetch_data.py 가 만든 일봉·지표 JSON)
    - 저장: 조건식·관심종목·설정은 브라우저 localStorage 에만 저장됩니다.
