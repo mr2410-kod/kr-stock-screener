@@ -842,7 +842,7 @@ body.modal-open{ overflow:hidden; }
     </div>
 
     <div class="panel">
-      <div class="panel-title">기본 조건식 <span class="hint">「복사해서 편집」을 누르면 내 조건식으로 복사됩니다</span></div>
+      <div class="panel-title">기본 조건식 <span class="hint">「조회」로 바로 검색하고, 「복사해서 편집」으로 내 조건식에 복사해 수정할 수 있어요</span></div>
       <div class="preset-cards" id="presetCards"></div>
     </div>
   </section>
@@ -1328,6 +1328,18 @@ function selectFormula(id) {
   renderScreener();
 }
 
+/* 기본 조건식·내 조건식 카드의 「조회」 — 조건식을 복사하지 않고 바로 적용해 조건검색 탭으로 이동 */
+function runFormula(id) {
+  const f = getFormula(id);
+  state.screenerQuery = '';
+  const search = $('#screenerSearch');
+  if (search) search.value = '';
+  state.selectedFormulaId = f.id;
+  savePrefs();
+  switchTab('screener');
+  toast(`「${f.name}」 조건으로 조회했습니다`);
+}
+
 /* ════════════════════════════════════════════════════════════════════════════
    ⚙️ 조건식 만들기
    ════════════════════════════════════════════════════════════════════════════ */
@@ -1346,6 +1358,7 @@ function renderMyFormulas() {
         <div class="fc-meta">${f.logic === 'OR' ? '[OR] ' : '[AND] '}${formulaRulesHtml(f)}<br>지금 일치 <span class="match-now">${n}종목</span>${f.memo ? ' · ' + esc(f.memo) : ''}</div>
       </div>
       <div class="fc-actions">
+        <button class="btn sm primary" data-action="run" data-id="${esc(f.id)}">조회</button>
         <button class="btn sm" data-action="edit" data-id="${esc(f.id)}">편집</button>
         <button class="btn sm ghost" data-action="dup" data-id="${esc(f.id)}">복제</button>
         <button class="btn sm danger" data-action="del" data-id="${esc(f.id)}">삭제</button>
@@ -1363,6 +1376,7 @@ function renderPresetCards() {
         <div class="fc-meta">${formulaRulesHtml(f)}<br>지금 일치 <span class="match-now">${n}종목</span>${f.memo ? ' · ' + esc(f.memo) : ''}</div>
       </div>
       <div class="fc-actions">
+        <button class="btn sm primary" data-preset-run="${esc(f.id)}" title="이 기본 조건식으로 바로 검색">조회</button>
         <button class="btn sm" data-preset-copy="${esc(f.id)}">복사해서 편집</button>
       </div>
     </div>`;
@@ -3409,11 +3423,17 @@ function bindEvents() {
     if (!b) return;
     const f = state.formulas.find((x) => x.id === b.dataset.id);
     if (!f) return;
-    if (b.dataset.action === 'edit') openEditor(f);
+    if (b.dataset.action === 'run') runFormula(f.id);
+    else if (b.dataset.action === 'edit') openEditor(f);
     else if (b.dataset.action === 'dup') openEditor(f, { asCopy: true });
     else if (b.dataset.action === 'del') deleteFormulaById(f.id);
   });
   $('#presetCards').addEventListener('click', (e) => {
+    const run = e.target.closest('[data-preset-run]');
+    if (run) {
+      if (PRESETS.some((p) => p.id === run.dataset.presetRun)) runFormula(run.dataset.presetRun);
+      return;
+    }
     const b = e.target.closest('[data-preset-copy]');
     if (!b) return;
     const f = PRESETS.find((p) => p.id === b.dataset.presetCopy);
