@@ -285,10 +285,9 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 /* 조건식 만들기: 데스크톱은 조건식 만들기(왼쪽 7) : 실시간 일치 종목(오른쪽 3), 모바일은 세로 1열 스택(조건식 만들기 → 일치 종목 → 기본 조건식) */
 .builder-layout{ display:flex; flex-direction:column; }
 .builder-layout > .panel{ min-width:0; }
-.builder-layout > #builderListPanel{ order:1; }
-.builder-layout > #editorPanel{ order:2; }
-.builder-layout > .builder-preview{ order:3; }
-.builder-layout > #presetPanel{ order:4; }
+.builder-layout > #editorPanel{ order:1; }
+.builder-layout > .builder-preview{ order:2; }
+.builder-layout > #presetPanel{ order:3; }
 .builder-preview{ min-width:0; }
 .bp-summary{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 5px; margin-bottom:9px; }
 .bp-summary .match-sub{ white-space:normal; }
@@ -312,10 +311,9 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 @media (min-width: 960px){
   .builder-layout{
     display:grid; grid-template-columns:minmax(0,7fr) minmax(0,3fr);
-    grid-template-areas:"list preview" "editor preview" "preset preview"; grid-template-rows:auto auto 1fr;
+    grid-template-areas:"editor preview" "preset preview"; grid-template-rows:auto 1fr;
     column-gap:14px; align-items:start;
   }
-  .builder-layout > #builderListPanel{ grid-area:list; }
   .builder-layout > #editorPanel{ grid-area:editor; }
   .builder-layout > #presetPanel{ grid-area:preset; }
   .builder-layout > .builder-preview{
@@ -831,17 +829,6 @@ body.modal-open{ overflow:hidden; }
   <!-- ═══════════ ⚙️ 조건식 만들기 ═══════════ -->
   <section id="tab-builder" class="tab-panel">
     <div class="builder-layout">
-    <div class="panel" id="builderListPanel">
-      <div class="panel-title">내 조건식 <span class="hint" id="myFormulaCount"></span></div>
-      <div class="my-formulas" id="myFormulas"></div>
-      <div class="row-actions">
-        <button id="btnNewFormula" class="btn primary">＋ 새 조건식 만들기</button>
-        <button id="btnExport" class="btn ghost">JSON 내보내기</button>
-        <label class="btn ghost" for="importFile">JSON 가져오기</label>
-        <input id="importFile" type="file" accept=".json,application/json" hidden>
-      </div>
-    </div>
-
     <div class="panel" id="editorPanel">
       <div class="panel-title" id="editorTitle">새 조건식 만들기</div>
       <div class="form-grid">
@@ -1415,7 +1402,9 @@ function runFormula(id) {
    ════════════════════════════════════════════════════════════════════════════ */
 function renderMyFormulas() {
   const box = $('#myFormulas');
-  $('#myFormulaCount').textContent = state.formulas.length ? `${state.formulas.length}개 저장됨 (이 브라우저에만 저장)` : '아직 저장된 조건식이 없습니다';
+  if (!box) return; // 조건식 만들기 탭의 「내 조건식」 패널이 없어졌어요 — 저장된 조건식은 「조건검색」 탭 목록에서 그대로 보입니다
+  const cnt = $('#myFormulaCount');
+  if (cnt) cnt.textContent = state.formulas.length ? `${state.formulas.length}개 저장됨 (이 브라우저에만 저장)` : '아직 저장된 조건식이 없습니다';
   if (!state.formulas.length) {
     box.innerHTML = '<div class="empty" style="padding:14px 6px">아직 만든 조건식이 없습니다. 아래 <b>새 조건식 만들기</b>에서 조건을 추가하거나, 기본 조건식을 <b>복사해서 편집</b>해 보세요.</div>';
     return;
@@ -3507,28 +3496,7 @@ function bindEvents() {
     if (row) openChartModal(row.dataset.code);
   });
 
-  // ⚙️ 조건식 만들기
-  $('#btnNewFormula').addEventListener('click', () => openEditor(null));
-  $('#btnExport').addEventListener('click', exportFormulas);
-  $('#importFile').addEventListener('change', (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => { importFormulasText(String(reader.result || '')); };
-    reader.onerror = () => toast('파일을 읽지 못했습니다');
-    reader.readAsText(file, 'utf-8');
-    e.target.value = '';
-  });
-  $('#myFormulas').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-action]');
-    if (!b) return;
-    const f = state.formulas.find((x) => x.id === b.dataset.id);
-    if (!f) return;
-    if (b.dataset.action === 'run') runFormula(f.id);
-    else if (b.dataset.action === 'edit') openEditor(f);
-    else if (b.dataset.action === 'dup') openEditor(f, { asCopy: true });
-    else if (b.dataset.action === 'del') deleteFormulaById(f.id);
-  });
+  // ⚙️ 조건식 만들기 (「내 조건식」 상단 패널은 삭제됨 — 저장된 조건식은 「조건검색」 탭 목록에 그대로 나옵니다)
   $('#presetCards').addEventListener('click', (e) => {
     const run = e.target.closest('[data-preset-run]');
     if (run) {
