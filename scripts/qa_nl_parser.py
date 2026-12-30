@@ -122,7 +122,7 @@ def run_case(pg, label, text, exp_rules, exp_unsup):
     chips = pg.locator("#quickAnalysisRules .nl-chip").count()
     check(f"  인식된 조건 칩 수 = 규칙 수({len(exp_rules)}): {label}", chips == len(exp_rules), chips)
     only = pg.inner_text("#quickAnalysisCount")
-    prev = pg.inner_text("#previewCount")
+    prev = pg.inner_text("#bpCount")
     check(f"  실시간 일치 종목 수 표시: {label}", f"{prev}종목" in only and prev.isdigit(), f"only={only!r} prev={prev!r}")
 
 
