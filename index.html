@@ -206,20 +206,27 @@ input::placeholder{ color:var(--muted); opacity:.75; }
 @media (max-width: 520px){ .toolbar{ width:100%; } .toolbar input[type="search"]{ flex:1; width:auto; min-width:0; } .toolbar select{ max-width:150px; } }
 
 .stock-table{ display:flex; flex-direction:column; gap:6px; }
+/* 9개 열: 반반(50:50) 폭에서도 9열이 다 들어가도록 줄인 규격. 이름 열만 남는 폭을 채운다. */
 .stock-row{
-  display:grid; grid-template-columns:minmax(118px,1.5fr) 76px 78px 70px 46px 74px 52px 52px 72px;
-  align-items:center; gap:4px; padding:9px 11px; border:1px solid var(--line); border-radius:12px;
+  display:grid; grid-template-columns:minmax(104px,1fr) 58px 52px 41px 27px 53px 40px 34px 46px;
+  align-items:center; gap:3px; padding:9px 9px; border:1px solid var(--line); border-radius:12px;
   background:var(--row-bg); cursor:pointer; font:inherit; text-align:left; width:100%; color:var(--text);
   transition:border-color .12s, transform .12s;
 }
 .stock-row:hover{ border-color:var(--accent); transform:translateY(-1px); }
-.stock-row .cell{ font-variant-numeric:tabular-nums; text-align:right; font-size:13.5px; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.stock-row .cell{ font-variant-numeric:tabular-nums; text-align:right; font-size:13px; white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.stock-row .cell.num b{ font-weight:700; }
 .stock-row .cell.name{ text-align:left; display:flex; flex-direction:column; line-height:1.25; white-space:normal; }
-.stock-row .name b{ font-size:14px; font-weight:700; }
-.stock-row .name small{ font-size:11px; color:var(--muted); }
-.stock-row.stock-head{ background:transparent; border-color:transparent; cursor:default; padding:0 12px; }
+.stock-row .name b{ font-size:13.5px; font-weight:700; }
+.stock-row .name small{ font-size:10.5px; color:var(--muted); }
+.stock-row.stock-head{ background:transparent; border-color:transparent; cursor:default; padding:0 10px; align-items:end; }
 .stock-row.stock-head:hover{ transform:none; border-color:transparent; }
-.stock-head .cell{ font-size:11.5px; font-weight:700; color:var(--muted); }
+.stock-head .cell{ font-size:11px; font-weight:700; color:var(--muted); white-space:normal; line-height:1.25; }
+@media (min-width: 801px){
+  /* 좁은 데스크톱에서는 종목 목록만 부드럽게 가로 스크롤(패널 외곽·라운드는 그대로) */
+  .screener-main .stock-table{ overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; }
+  .stock-row{ min-width:497px; }
+}
 @media (max-width: 800px){
   .stock-head{ display:none !important; }
   .stock-row{ grid-template-columns:repeat(4, minmax(0,1fr)); gap:9px 6px; padding:11px 12px; }
@@ -486,16 +493,17 @@ body.modal-open{ overflow:hidden; }
 .data-error{ background:var(--panel); border:1px solid var(--danger); border-radius:16px; padding:18px; margin-bottom:13px; }
 .data-error h3{ margin:0 0 6px; font-size:15px; }
 .data-error pre{ background:var(--chip); padding:10px; border-radius:10px; overflow:auto; font-size:12px; margin:8px 0; }
-/* 조건식 검색: 데스크톱에서는 결과(가운데) + 조건식 목록(오른쪽 세로) */
+/* 조건식 검색: 데스크톱에서는 결과(왼쪽) + 조건식 목록(오른쪽)을 반반(1fr 1fr = 50:50)으로 */
 .screener-layout{ display:flex; flex-direction:column; }
 .screener-aside{ order:-1; }
 @media (min-width: 960px){
-  .screener-layout{ flex-direction:row; align-items:flex-start; gap:14px; }
-  .screener-main{ flex:1 1 auto; min-width:0; }
+  .screener-layout{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; align-items:start; }
+  .screener-main{ min-width:0; }
   .screener-aside{
-    order:0; flex:0 0 250px; width:250px; position:sticky; top:66px;
+    order:0; width:auto; min-width:0; position:sticky; top:66px;
     max-height:calc(100vh - 82px); overflow-y:auto;
   }
+  .screener-main .toolbar input[type="search"]{ width:150px; }
   .screener-aside #formulaChips{
     flex-direction:column; align-items:stretch; gap:6px;
   }
@@ -1305,8 +1313,8 @@ function renderScreener() {
   }
   const termTh = (label, term) => `<span class="cell">${termTrigger(term, label, 'term-link')}</span>`;
   const head = `<div class="stock-row stock-head">
-      <span class="cell name">종목명 (코드 · 시장)</span>${termTh('종가', 'price')}${termTh('등락률(1일)', 'chg')}
-      ${termTh('거래량배수', 'vol')}${termTh('RSI', 'rsi')}${termTh('52주고점비', 'high52')}
+      <span class="cell name">종목명 (코드 · 시장)</span>${termTh('종가', 'price')}${termTh(['등락률', '(1일)'], 'chg')}
+      ${termTh(['거래량', '배수'], 'vol')}${termTh('RSI', 'rsi')}${termTh('52주고점비', 'high52')}
       ${termTh('PER', 'per')}${termTh('PBR', 'pbr')}${termTh('시가총액', 'mktcap')}</div>`;
   const rows = shown.map((s) => `<button type="button" class="stock-row" data-code="${esc(s.code)}" title="${esc(s.name)} 차트 보기">
       <span class="cell name"><b>${esc(s.name)}</b><small>${esc(s.code)} · ${esc(s.market)}</small></span>
@@ -3181,8 +3189,9 @@ const GLOSSARY_MAP = new Map(GLOSSARY.map((g) => [g.id, g]));
 /* 용어 사전 항목을 누를 수 있는 버튼으로 바꾸는 도우미 */
 function termTrigger(term, label, cls = 'term-link') {
   const g = GLOSSARY_MAP.get(term);
-  if (!g) return esc(label);
-  return `<button type="button" class="${cls}" data-term="${term}" title="${esc(g.t)} 용어 설명">${esc(label)}</button>`;
+  const html = Array.isArray(label) ? label.map(esc).join('<br>') : esc(label);
+  if (!g) return html;
+  return `<button type="button" class="${cls}" data-term="${term}" title="${esc(g.t)} 용어 설명">${html}</button>`;
 }
 function termQ(term) {
   const g = GLOSSARY_MAP.get(term);
