@@ -915,6 +915,7 @@ body.modal-open{ overflow:hidden; }
     <div class="panel" id="summaryCard"></div>
     <div class="panel" id="chartPanel">
       <div class="chart-toolbar">
+        <div class="seg" id="tfButtons" role="group" aria-label="봉 구분"></div>
         <div class="seg" id="rangeButtons" role="group" aria-label="기간"></div>
         <div class="chips" id="overlayToggles" role="group" aria-label="가격 차트 보조지표"></div>
         <div class="chips" id="panelToggles" role="group" aria-label="하단 보조지표"></div>
@@ -928,7 +929,7 @@ body.modal-open{ overflow:hidden; }
         <canvas id="chartCanvas" aria-label="캔들 차트"></canvas>
         <div id="chartTooltip" class="chart-tooltip" hidden></div>
       </div>
-      <div class="chart-hint">차트를 누르거나 마우스를 올리면 해당 날짜의 시가·고가·저가·종가·거래량과 지표 값을 보여 줍니다. (일봉 기준 · 실시간 아님)</div>
+      <div class="chart-hint">차트를 누르거나 마우스를 올리면 해당 봉의 시가·고가·저가·종가·거래량과 지표 값을 보여 줍니다. 봉은 분봉·일봉·주봉·월봉 중 고를 수 있고, 이동평균선은 고른 봉의 종가로 다시 계산합니다. (분봉은 정규장 09:00~15:30 · 실시간 아님)</div>
     </div>
   </section>
 
@@ -1105,7 +1106,14 @@ const PALETTE = {
            cross: '#64748b', badgeBg: '#4c9aff', label: '#a3afbd' },
 };
 const currentPalette = () => PALETTE[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
-const RANGE_BARS = { '1M': 22, '3M': 65, '6M': 125, '1Y': 250, '3Y': 750 };
+/* 봉 구분(분봉·일봉·주봉·월봉)별 기간 버튼 — [키, 라벨, 봉 개수] */
+const TF_KEYS = ['min', 'day', 'week', 'month'];
+const TF_CFG = {
+  min:   { name: '분봉', ranges: [['30m', '30분', 30], ['1h', '1시간', 60], ['2h', '2시간', 120], ['4h', '4시간', 240], ['day', '하루', 400]], def: '1h' },
+  day:   { name: '일봉', ranges: [['1M', '1개월', 22], ['3M', '3개월', 65], ['6M', '6개월', 125], ['1Y', '1년', 250], ['3Y', '3년', 750]], def: '6M' },
+  week:  { name: '주봉', ranges: [['3M', '3개월', 13], ['6M', '6개월', 26], ['1Y', '1년', 52], ['2Y', '2년', 104], ['3Y', '3년', 156]], def: '1Y' },
+  month: { name: '월봉', ranges: [['6M', '6개월', 6], ['1Y', '1년', 12], ['2Y', '2년', 24], ['3Y', '3년', 36]], def: '1Y' },
+};
 const ZOOM_LEVELS = [0.5, 0.75, 1, 1.5, 2, 3, 4, 6];
 const zoomIdx = (z) => { let bi = 2, bd = Infinity; ZOOM_LEVELS.forEach((v, i) => { const d = Math.abs(v - (Number(z) || 1)); if (d < bd) { bd = d; bi = i; } }); return bi; };
 
@@ -1120,7 +1128,7 @@ const state = {
     theme: null,
     selectedFormula: 'preset:maAligned',
     sort: 'marketCap_desc',
-    chart: { range: '6M', zoom: 1, overlays: { ma5: true, ma20: true, ma60: true, ma120: false, ma240: false, bb: false }, panels: { rsi: true, macd: true } },
+    chart: { tf: 'day', ranges: { min: '1h', day: '6M', week: '1Y', month: '1Y' }, zoom: 1, overlays: { ma5: true, ma20: true, ma60: true, ma120: false, ma240: false, bb: false }, panels: { rsi: true, macd: true } },
   },
   selectedFormulaId: 'preset:maAligned',
   glossaryQuery: '',
@@ -1138,7 +1146,7 @@ const state = {
   builderQuery: '',
   builderSort: 'marketCap_desc',
   // 차트
-  chart: { code: null, hover: null, geom: null, indCache: {} },
+  chart: { code: null, hover: null, geom: null, indCache: {}, viewCache: {}, minute: null, minuteLoading: null },
   // 시장 현황
   activeTab: 'market',
 };
@@ -1225,6 +1233,10 @@ function loadStored() {
   const prefs = store.get(LS_KEYS.prefs, null);
   if (prefs && typeof prefs === 'object') {
     state.prefs = { ...state.prefs, ...prefs, chart: { ...state.prefs.chart, ...(prefs.chart || {}), overlays: { ...state.prefs.chart.overlays, ...((prefs.chart || {}).overlays || {}) }, panels: { ...state.prefs.chart.panels, ...((prefs.chart || {}).panels || {}) } } };
+    const ch = state.prefs.chart;
+    ch.ranges = { min: '1h', day: '6M', week: '1Y', month: '1Y', ...(ch.ranges && typeof ch.ranges === 'object' ? ch.ranges : {}) };
+    if (prefs.chart && typeof prefs.chart.range === 'string') ch.ranges.day = prefs.chart.range; // 예전 저장값 호환
+    if (!TF_KEYS.includes(ch.tf)) ch.tf = 'day';
   }
   state.selectedFormulaId = state.prefs.selectedFormula || 'preset:maAligned';
   state.screenerSort = state.prefs.sort || 'marketCap_desc';
@@ -2485,12 +2497,77 @@ function bollingerSeries(vals, n = 20, k = 2) {
   return { upper, mid, lower };
 }
 
-function getIndicators(code) {
-  if (state.chart.indCache[code]) return state.chart.indCache[code];
+/* ──────────────── 봉 구분(분·일·주·월) 시리즈 ──────────────── */
+function weekKeyOf(iso) {
+  const d = new Date(iso + 'T00:00:00');
+  const wd = (d.getDay() + 6) % 7;            // 이번 주 월요일까지
+  d.setDate(d.getDate() - wd);
+  const p = (x) => String(x).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+/* 일봉을 주봉·월봉으로 묶는다 — 시가=첫날 시가, 고가=최고, 저가=최저, 종가=마지막 날 종가, 거래량=합 */
+function aggregateView(stock, tf) {
+  const D = state.data.dates, S = stock.series;
+  const keyOf = tf === 'week' ? weekKeyOf : (d) => d.slice(0, 7);
+  const out = { dates: [], o: [], h: [], l: [], c: [], v: [] };
+  let ck = null;
+  for (let i = 0; i < D.length; i++) {
+    if (S.c[i] == null) continue;
+    const k = keyOf(D[i]);
+    const o0 = S.o[i] ?? S.c[i], h0 = S.h[i] ?? S.c[i], l0 = S.l[i] ?? S.c[i];
+    if (k !== ck) {
+      out.dates.push(D[i]); out.o.push(o0); out.h.push(h0); out.l.push(l0); out.c.push(S.c[i]); out.v.push(S.v[i] || 0);
+      ck = k;
+    } else {
+      const j = out.dates.length - 1;
+      out.h[j] = Math.max(out.h[j], h0); out.l[j] = Math.min(out.l[j], l0);
+      out.c[j] = S.c[i]; out.v[j] += S.v[i] || 0; out.dates[j] = D[i];
+    }
+  }
+  return out;
+}
+/* 분봉(1분) — data/minute.json을 불러온 뒤에만 있다 */
+function minuteView(stock) {
+  const md = state.chart.minute;
+  if (!md || !md.codes) return null;
+  const it = md.codes[stock.code];
+  if (!it || !it.b || !it.b.length) return null;
+  const out = { dates: [], o: [], h: [], l: [], c: [], v: [] };
+  for (const r of it.b) {
+    const t = String(r[0]).padStart(4, '0');
+    out.dates.push(it.d + ' ' + t.slice(0, 2) + ':' + t.slice(2));
+    out.o.push(r[1]); out.h.push(r[2]); out.l.push(r[3]); out.c.push(r[4]); out.v.push(r[5]);
+  }
+  return out;
+}
+function getViewSeries(stock, tf) {
+  tf = TF_KEYS.includes(tf) ? tf : 'day';
+  if (tf === 'day') return { dates: state.data.dates, o: stock.series.o, h: stock.series.h, l: stock.series.l, c: stock.series.c, v: stock.series.v };
+  if (tf === 'min') return minuteView(stock);
+  const key = stock.code + '|' + tf;
+  if (!state.chart.viewCache[key]) state.chart.viewCache[key] = aggregateView(stock, tf);
+  return state.chart.viewCache[key];
+}
+function ensureMinuteData() {
+  if (state.chart.minute || state.chart.minuteLoading) return state.chart.minuteLoading;
+  state.chart.minuteLoading = fetch('data/minute.json', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => { state.chart.minute = j && j.codes ? j : { codes: {} }; })
+    .catch(() => { state.chart.minute = { codes: {} }; })
+    .finally(() => { state.chart.minuteLoading = null; renderChartControls(); drawChart(); });
+  return state.chart.minuteLoading;
+}
+
+function getIndicators(code, tf) {
+  tf = TF_KEYS.includes(tf) ? tf : 'day';
+  const key = code + '|' + tf;
+  if (state.chart.indCache[key]) return state.chart.indCache[key];
   const s = state.byCode.get(code);
   if (!s) return null;
-  const n = state.data.dates.length;
-  const [idx, closes] = compactSeries(s.series.c);
+  const V = getViewSeries(s, tf);
+  if (!V || !V.c.length) return null;
+  const n = V.c.length;
+  const [idx, closes] = compactSeries(V.c);
   const ex = (arr) => expandSeries(idx, arr, n);
   const bb = bollingerSeries(closes, 20, 2);
   const mc = macdSeries(closes);
@@ -2501,7 +2578,7 @@ function getIndicators(code) {
     rsi: ex(rsiSeries(closes, 14)),
     macd: ex(mc.macd), macdSignal: ex(mc.signal), macdHist: ex(mc.hist),
   };
-  state.chart.indCache[code] = obj;
+  state.chart.indCache[key] = obj;
   return obj;
 }
 
@@ -2561,10 +2638,20 @@ function renderSummary(stock) {
 /* ──────────────── 차트 컨트롤 ──────────────── */
 function renderChartControls() {
   const c = state.prefs.chart;
+  const tf = TF_KEYS.includes(c.tf) ? c.tf : 'day';
+  const cfg = TF_CFG[tf];
   const pal = currentPalette();
-  $('#rangeButtons').innerHTML = [['1M', '1개월'], ['3M', '3개월'], ['6M', '6개월'], ['1Y', '1년'], ['3Y', '3년']]
-    .map(([k, l]) => `<button type="button" data-range="${k}" class="${c.range === k ? 'active' : ''}">${l}</button>`).join('');
-  const ovs = [['ma5', 'MA5', pal.ma5, 'ma'], ['ma20', 'MA20', pal.ma20, 'ma'], ['ma60', 'MA60', pal.ma60, 'ma'], ['ma120', 'MA120', pal.ma120, 'ma'], ['ma240', 'MA240', pal.ma240, 'ma240'], ['bb', '볼린저밴드', pal.bb, 'bb']];
+  $('#tfButtons').innerHTML = TF_KEYS.map((k) => `<button type="button" data-tf="${k}" class="${tf === k ? 'active' : ''}">${TF_CFG[k].name}</button>`).join('');
+  const rk = (c.ranges && c.ranges[tf] && cfg.ranges.some(([k]) => k === c.ranges[tf])) ? c.ranges[tf] : cfg.def;
+  $('#rangeButtons').innerHTML = cfg.ranges
+    .map(([k, l]) => `<button type="button" data-range="${k}" class="${rk === k ? 'active' : ''}">${l}</button>`).join('');
+  const st = state.chart.code ? state.byCode.get(state.chart.code) : null;
+  const V = st ? getViewSeries(st, tf) : null;
+  const nBars = V ? V.c.length : null;
+  const allow = (p) => nBars == null || nBars >= p;
+  const ovs = [['ma5', 'MA5', pal.ma5, 'ma', 5], ['ma20', 'MA20', pal.ma20, 'ma', 20], ['ma60', 'MA60', pal.ma60, 'ma', 60],
+    ['ma120', 'MA120', pal.ma120, 'ma', 120], ['ma240', 'MA240', pal.ma240, 'ma240', 240], ['bb', '볼린저밴드', pal.bb, 'bb', 20]]
+    .filter(([, , , , p]) => allow(p));
   $('#overlayToggles').innerHTML = ovs.map(([k, l, col, term]) =>
     `<span class="toggle-item"><button type="button" class="chip small toggle ${c.overlays[k] ? '' : 'off'}" data-overlay="${k}"><span class="dot" style="background:${col}"></span>${l}</button>${termQ(term)}</span>`).join('');
   const pns = [['rsi', 'RSI 14', pal.rsi, 'rsi'], ['macd', 'MACD', pal.macd, 'macd']];
@@ -2587,6 +2674,7 @@ function openChart(code, goTab = true) {
   $('#chartTooltip').hidden = true;
   renderSummary(stock);
   renderChartControls();
+  if ((state.prefs.chart.tf || 'day') === 'min') ensureMinuteData();
   if (goTab) switchTab('chart');
   else requestAnimationFrame(() => drawChart());
 }
@@ -2600,7 +2688,9 @@ function hexA(hex, a) {
 }
 const axisPrice = (p) => p >= 100 ? NF.format(Math.round(p)) : p >= 10 ? p.toFixed(1) : p.toFixed(2);
 const axisVal = (v) => Math.abs(v) >= 100 ? NF.format(Math.round(v)) : Math.abs(v) >= 1 ? v.toFixed(1) : v.toFixed(2);
-function dateLabel(iso, count) {
+function dateLabel(iso, count, tf) {
+  if (tf === 'min') return iso.slice(11, 16);
+  if (tf === 'month' && count > 25) return iso.slice(0, 7).replace('-', '.');
   if (count <= 25) return iso.slice(5).replace('-', '.');
   return iso.slice(2, 10).replace(/-/g, '.');
 }
@@ -2613,12 +2703,25 @@ function drawChart() {
   if (cssW < 60) return;
 
   const pal = currentPalette();
-  const ind = getIndicators(stock.code);
-  const S = stock.series;
+  const tf = TF_KEYS.includes(state.prefs.chart.tf) ? state.prefs.chart.tf : 'day';
+  const ind = getIndicators(stock.code, tf);
+  const S = getViewSeries(stock, tf);
+  if (!S || !ind) {
+    const d0 = window.devicePixelRatio || 1, h0 = 140;
+    canvas.style.width = cssW + 'px'; canvas.style.height = h0 + 'px';
+    canvas.width = Math.round(cssW * d0); canvas.height = Math.round(h0 * d0);
+    const c0 = canvas.getContext('2d'); c0.setTransform(d0, 0, 0, d0, 0, 0);
+    c0.fillStyle = currentPalette().axis; c0.font = '12px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+    c0.textAlign = 'center'; c0.textBaseline = 'middle';
+    c0.fillText(tf === 'min' ? '분봉 데이터를 불러오는 중이에요 — 잠시만 기다려 주세요' : '이 봉은 표시할 데이터가 없어요', cssW / 2, h0 / 2);
+    return;
+  }
   let last = S.c.length - 1;
   while (last >= 0 && S.c[last] == null) last--;
   if (last < 0) return;
-  const baseBars = RANGE_BARS[state.prefs.chart.range] || 125;
+  const cfg0 = TF_CFG[tf];
+  const rk0 = (state.prefs.chart.ranges && state.prefs.chart.ranges[tf]) || cfg0.def;
+  const baseBars = (cfg0.ranges.find(([k]) => k === rk0) || cfg0.ranges[0])[2];
   const zoom = ZOOM_LEVELS[zoomIdx(state.prefs.chart.zoom)];
   const bars = Math.max(10, Math.min(last + 1, Math.round(baseBars / zoom)));
   const from = Math.max(0, last - bars + 1), to = last, count = to - from + 1;
@@ -2816,7 +2919,7 @@ function drawChart() {
     ctx.textAlign = k === 0 ? 'left' : (k === ticks - 1 ? 'right' : 'center');
     if (k === 0) x = padL;
     if (k === ticks - 1) x = padL + plotW;
-    ctx.fillText(dateLabel(state.data.dates[i], count), x, labelY);
+    ctx.fillText(dateLabel(S.dates[i], count, tf), x, labelY);
   }
 
   /* ── 십자선 · 툴팁 ── */
@@ -2838,7 +2941,7 @@ function drawChart() {
       ctx.fillText(txt, padL + plotW + 2 + (padR - 4) / 2, hov.cy);
     }
     ctx.setLineDash([]);
-    const dTxt = state.data.dates[i];
+    const dTxt = S.dates[i];
     ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
     const dw = ctx.measureText(dTxt).width + 12;
     const dx = Math.max(padL, Math.min(x - dw / 2, padL + plotW - dw));
@@ -2849,7 +2952,7 @@ function drawChart() {
     ctx.restore();
     ctx.font = '10.5px -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 
-    tip.innerHTML = tooltipHTML(stock, ind, i);
+    tip.innerHTML = tooltipHTML(stock, ind, i, S);
     tip.hidden = false;
     const tw = tip.offsetWidth || 220;
     let left = hov.cx + 14;
@@ -2862,8 +2965,8 @@ function drawChart() {
   }
 }
 
-function tooltipHTML(stock, ind, i) {
-  const S = stock.series, d = state.data.dates[i];
+function tooltipHTML(stock, ind, i, V) {
+  const S = V || stock.series, d = S.dates ? S.dates[i] : state.data.dates[i];
   const o = S.o[i], h = S.h[i], l = S.l[i], c = S.c[i], v = S.v[i];
   let p = i - 1;
   while (p >= 0 && S.c[p] == null) p--;
@@ -2887,7 +2990,7 @@ function tooltipHTML(stock, ind, i) {
     if (!n || v == null) return null;
     return v / (sum / n);
   })();
-  return `<div class="tt-date">${d} (${weekday(d)})</div>
+  return `<div class="tt-date">${d} (${weekday(d.slice(0, 10))})</div>
     <div class="tt-grid">
       <span>시가</span><b>${fmtInt(o)}</b><span>고가</span><b>${fmtInt(h)}</b>
       <span>저가</span><b>${fmtInt(l)}</b><span>종가</span><b>${fmtInt(c)}</b>
@@ -3210,7 +3313,7 @@ const GLOSSARY = [
     tip: '거래량 배수가 2배면 최근 20일 평균보다 두 배 활발했다는 뜻이에요. 가격이 오를 때 거래량이 함께 늘면 신호의 신뢰도가 높아진다고 봐요. 조건식 만들기에 "거래량배수 >= 2"로 넣을 수 있어요.',
     rel: ['chg', 'price', 'ma'] },
   { id: 'ma', t: '이동평균선 (MA)', k: '5 · 20 · 60 · 120 · 240일선', d: '최근 N일 종가의 평균을 이은 선이에요. 짧은 선이 위에서 긴 선이 아래로 차례로 놓인 모양을 정배열이라고 해요.',
-    tip: 'MA20은 최근 한 달, MA60은 약 석 달, MA240은 약 1년(240거래일) 평균선이에요. 차트 분석에서 MA 버튼을 켜고 끄며 선을 직접 볼 수 있어요.',
+    tip: 'MA20은 최근 한 달, MA60은 약 석 달, MA240은 약 1년(240거래일) 평균선이에요. 차트 분석에서 MA 버튼을 켜고 끄며 선을 직접 볼 수 있고, 봉을 분봉·일봉·주봉·월봉으로 바꾸면 그 봉의 종가로 다시 계산해요.',
     rel: ['ma240', 'cross', 'bb'] },
   { id: 'ma240', t: '240일선 돌파', d: '어제 종가는 240일선 아래였는데 오늘 종가가 240일선 위로 올라온 날이에요. 긴 흐름이 뒤집히는 신호로 봐요.',
     tip: '1년 평균선 위로 올라섰는지가 중장기 추세 전환의 기준이 돼요. 조건검색의 기본 조건식 "240일선 돌파 (당일)"로 오늘 돌파한 종목을 찾을 수 있어요.',
@@ -3600,10 +3703,21 @@ function bindEvents() {
     selectFormula(b.dataset.badgeFormula);
     switchTab('screener');
   });
+  $('#tfButtons').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tf]');
+    if (!b) return;
+    state.prefs.chart.tf = TF_KEYS.includes(b.dataset.tf) ? b.dataset.tf : 'day';
+    state.chart.hover = null;
+    savePrefs(); renderChartControls();
+    if (state.prefs.chart.tf === 'min') ensureMinuteData();
+    drawChart();
+  });
   $('#rangeButtons').addEventListener('click', (e) => {
     const b = e.target.closest('[data-range]');
     if (!b) return;
-    state.prefs.chart.range = b.dataset.range;
+    const tf = TF_KEYS.includes(state.prefs.chart.tf) ? state.prefs.chart.tf : 'day';
+    state.prefs.chart.ranges = state.prefs.chart.ranges || {};
+    state.prefs.chart.ranges[tf] = b.dataset.range;
     state.chart.hover = null;
     savePrefs(); renderChartControls(); drawChart();
   });

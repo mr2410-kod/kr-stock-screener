@@ -4,7 +4,7 @@
  * - 시세·시장현황 데이터(data/stocks.json, data/market.json): 네트워크 우선 → 실패하면 캐시에 있는 마지막 데이터
  * - 아이콘·매니페스트: 캐시 우선
  */
-const VERSION = 'kr-stock-screener-v2';
+const VERSION = 'kr-stock-screener-v3';
 const SHELL = [
   './',
   './index.html',
@@ -13,7 +13,7 @@ const SHELL = [
   './icon-192.png',
   './icon-512.png',
 ];
-const DATA_PATHS = ['/data/stocks.json', '/data/market.json'];
+const DATA_PATHS = ['/data/stocks.json', '/data/market.json', '/data/minute.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
