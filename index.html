@@ -1071,6 +1071,8 @@ const OP_TEXT = { '>=': '이상 (≥)', '<=': '이하 (≤)', '>': '초과 (>)',
 
 /* 기본 조건식 (내장 — 저장되지 않음, 복사해서 편집 가능) */
 const PRESETS = [
+  { id: 'preset:timing', name: '매매타이밍', memo: '240일선 위 + 이평선 정배열 + 거래량 1.5배↑ + RSI 70↓ — 매매 타이밍 후보', logic: 'AND',
+    rules: [{ field: 'aboveMa240', op: '==', value: 1 }, { field: 'maAligned', op: '==', value: 1 }, { field: 'volRatio20', op: '>=', value: 1.5 }, { field: 'rsi14', op: '<=', value: 70 }] },
   { id: 'preset:volume',   name: '거래량 폭발 (2배↑ + 상승)', memo: '20일 평균 거래량의 2배 이상이면서 오늘 오른 종목', logic: 'AND',
     rules: [{ field: 'volRatio20', op: '>=', value: 2 }, { field: 'chg1d', op: '>', value: 0 }] },
   { id: 'preset:near52w',  name: '52주 신고가 근접 (-5% 이내)', memo: '종가가 52주 최고가에서 5% 이내로 가까운 종목', logic: 'AND',
